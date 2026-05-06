@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+
+# Conda / virtual environments
+myenv/
+venv/
+.env
+.conda/
+
+# macOS
+.DS_Store
+
+# ML/data outputs - avoid uploading large files
+data/
+datasets/
+models/
+checkpoints/
+outputs/
+*.jld2
+*.h5
+*.hdf5
+*.pkl
+*.pt
+*.pth
+*.ckpt
+
+# Logs
+*.log
