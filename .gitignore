@@ -20,6 +20,8 @@ datasets/
 models/
 checkpoints/
 outputs/
+results/
+debug_inputs/
 *.jld2
 *.h5
 *.hdf5
@@ -30,3 +32,7 @@ outputs/
 
 # Logs
 *.log
+*.png
+*.md
+*.dat
+
