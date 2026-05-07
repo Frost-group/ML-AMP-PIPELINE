@@ -56,19 +56,19 @@ device = Flux.get_device()
 
 # include("perplexity.jl")
 
-# ==Project Sturcture==
-const PROJECT_ROOT = normpath(joinpath(@__DIR__, ".."))
-
-const EXPERIMENTS_DIR = joinpath(PROJECT_ROOT, "experiments")
-const EVALUATION_DIR  = joinpath(PROJECT_ROOT, "evaluation")
-
-const LOG_DIR_GPT      = joinpath(EXPERIMENTS_DIR, "log_gpt")
-const LOG_DIR_LSTM     = joinpath(EXPERIMENTS_DIR, "log_lstm")
-
-const ANALYSIS_DIR_GPT  = joinpath(EVALUATION_DIR, "analysis_gpt")
-const ANALYSIS_DIR_LSTM = joinpath(EVALUATION_DIR, "analysis_lstm")
-
+# ==Project Structure==
 const RESULTS_ROOT       = normpath(joinpath(@__DIR__, "..", "..", "results"))
+
+const TRAINING_DIR       = joinpath(RESULTS_ROOT, "training")
+
+const LOG_DIR_GPT        = joinpath(TRAINING_DIR, "log_gpt")
+const LOG_DIR_LSTM       = joinpath(TRAINING_DIR, "log_lstm")
+
+const ANALYSIS_DIR_GPT   = joinpath(TRAINING_DIR, "analysis_gpt")
+const ANALYSIS_DIR_LSTM  = joinpath(TRAINING_DIR, "analysis_lstm")
+
+const DEBUG_INPUTS_DIR   = joinpath(TRAINING_DIR, "debug_inputs")
+
 const GENERATED_DIR_GPT  = joinpath(RESULTS_ROOT, "generated", "gpt")
 const GENERATED_DIR_LSTM = joinpath(RESULTS_ROOT, "generated", "lstm")
 
@@ -81,12 +81,12 @@ get_model_tag(MODEL) =
 get_log_dir(MODEL) =
     MODEL === GPT       ? LOG_DIR_GPT      :
     MODEL === LSTMModel ? LOG_DIR_LSTM     :
-    "logs_" * get_model_tag(MODEL)
+    joinpath(TRAINING_DIR, "log_" * get_model_tag(MODEL))
 
 get_analysis_dir(MODEL) =
     MODEL === GPT       ? ANALYSIS_DIR_GPT :
     MODEL === LSTMModel ? ANALYSIS_DIR_LSTM :
-    "analysis_" * get_model_tag(MODEL)
+    joinpath(TRAINING_DIR, "analysis_" * get_model_tag(MODEL))
 
 get_generated_dir(MODEL) =
     MODEL === GPT       ? GENERATED_DIR_GPT  :
@@ -399,7 +399,7 @@ end
 
 
 # === VISUALIZATION & LOGGING ===
-function save_input_visualization(alphabet, xs, ys; run_label, outdir="debug_inputs")
+function save_input_visualization(alphabet, xs, ys; run_label, outdir=DEBUG_INPUTS_DIR)
     mkpath(outdir)
     path = joinpath(outdir, "inputs_$(run_label).txt")
 
@@ -424,7 +424,7 @@ function save_input_visualization(alphabet, xs, ys; run_label, outdir="debug_inp
 end
 # Log prediction dynamics for a probe batch at a given epoch
 function log_prediction_dynamics(model, alphabet, probe_tokens, probe_labels, epoch;
-                                 run_label, outdir="prediction_dynamics", k::Int=5)
+                                 run_label, outdir=joinpath(TRAINING_DIR, "prediction_dynamics"), k::Int=5)
     mkpath(outdir)
     path = joinpath(outdir, "pred_dyn_$(run_label)_epoch$(epoch).txt")
 
