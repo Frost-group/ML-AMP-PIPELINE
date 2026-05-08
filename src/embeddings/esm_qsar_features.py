@@ -4,8 +4,8 @@
 
 # How to run 
 # python src/embeddings/esm_qsar_features.py \
-  #--input_csv "data/databases/dbaasp/processed/DBAASP<30.txt" \
-  #--output_h5 "data/databases/dbaasp/processed/DBAASP.h5"
+  #--input_csv "data/databases/dramp/processed/dramp_coli.csv" \
+  #--output_h5 "data/databases/dramp/processed/dramp_coli.h5"
 
 # pyhton src/embeddings/esm_qsar_features.py \
   #--input_csv "results/filtering/lstm_filtered_sequences.csv" \

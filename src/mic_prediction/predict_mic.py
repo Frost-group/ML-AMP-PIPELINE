@@ -1,3 +1,16 @@
+# predict_mic.py
+
+# Inference script for models:
+# - MLP (feature_type: "esm" | "qsar" | "both")
+# - BiLSTM (uses esm_full + qsar + lengths)
+# - BiLSTM_PURE (uses esm_full + lengths only)
+# - BiLSTM_SEQ (sequences & optional QSAR concat with hidden embedding of BiLSTM)
+# - BILSTM_SEQ_ESM (sequences & optional ESM-per-residue + QSAR 
+# concat with hidden embedding of BiLSTM)
+
+# - MIC in (µg/mL)
+
+
 import pandas as pd
 import numpy as np 
 
@@ -10,19 +23,7 @@ from typing import Tuple
 
 from train_mic import MLP, BiLSTM_QSAR, BiLSTM_SEQ, BiLSTM_SEQ_ESM, encode_seq
 
-"""
-predict_mic.py
 
-Inference script for models:
-- MLP (feature_type: "esm" | "qsar" | "both")
-- BiLSTM (uses esm_full + qsar + lengths)
-- BiLSTM_PURE (uses esm_full + lengths only)
-- BiLSTM_SEQ (sequences)
-- BILSTM_SEQ + QSAR
-
-- MIC in (µg/mL)
-
-"""
 def get_args():
     p = argparse.ArgumentParser(
         description="Inference for MIC prediction",

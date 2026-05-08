@@ -105,7 +105,7 @@ def get_args():
     parser.add_argument('--no_plot', action='store_true',
                         help="Disable plotting")
     parser.add_argument('--plot_path', type=str, default='train_mlp_plots.png',
-                        help="Path to save training plots")
+                        help="Path to save training data")
     parser.add_argument('--save_data', action='store_true', help="Save train/val/test set data")
     
     return parser.parse_args()
