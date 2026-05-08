@@ -50,24 +50,24 @@ MODELS = {
     # Table 1 – MLP
     "mlp_both": dict(                         # MLP (ESM+QSAR)
         model="mlp", feature_type="both",
-        hidden_dims=128 64,
+        hidden_dims=[128, 64],
         dropout=0.5, lr=1e-3, epochs=40,
     ),
     # "mlp_esm": dict(                          # MLP (ESM-only)
     #     model="mlp", feature_type="esm",
-    #     hidden_dims=128 64,
+    #     hidden_dims=[128, 64],
     #     dropout=0.4, lr=3e-3, epochs=45,
     # ),
 
     # Table 2 – BiLSTM (full ESM sequence)
     # "bilstm_qsar": dict(                      # BiLSTM (+QSAR)
     #     model="bilstm", feature_type="both",
-    #     mlp_hidden=64 32, lstm_hidden=128, lstm_layers=1,
+    #     mlp_hidden=[64, 32], lstm_hidden=128, lstm_layers=1,
     #     dropout=0.3, lr=3e-4, epochs=40,
     # ),
     "bilstm": dict(                           # BiLSTM (pure, ESM-only)
         model="bilstm", pure_bilstm=True,
-        mlp_hidden= 64 32, lstm_hidden=256, lstm_layers=1,
+        mlp_hidden=[64, 32], lstm_hidden=256, lstm_layers=1,
         dropout=0.5, lr=3e-4, epochs=40,
     ),
 
@@ -75,29 +75,30 @@ MODELS = {
     # Table 2 – BiLSTM_SEQ (learned AA embedding)
     # "bilstm_seq": dict(                  # BiLSTM Seq
     #     model="bilstm_seq", pure_bilstm=True,
-    #     mlp_hidden=64 32, lstm_hidden=256, lstm_layers=1,
+    #     mlp_hidden=[64, 32], lstm_hidden=256, lstm_layers=1,
     #     embed_dim=64, dropout=0.5, lr=3e-4, epochs=40,
     # ),
 
     # Table 2 – BiLSTM_SEQ (learned AA embedding)
     # "bilstm_seq_qsar": dict(                  # BiLSTM Seq (+QSAR)
     #     model="bilstm_seq",
-    #     mlp_hidden=64 32, lstm_hidden=128, lstm_layers=1,
+    #     mlp_hidden=[64, 32], lstm_hidden=128, lstm_layers=1,
     #     embed_dim=64, dropout=0.5, lr=3e-4, epochs=40,
     # ),
 
     # Table 2 – BiLSTM_SEQ_ESM (AA embedding + pooled ESM)
 #     "bilstm_seq_esm": dict(                   # BiLSTM Seq (+ESM, no QSAR)
 #         model="bilstm_seq_esm", pure_bilstm=True,
-#         mlp_hidden=128 64, lstm_hidden=64, lstm_layers=1,
+#         mlp_hidden=[128, 64], lstm_hidden=64, lstm_layers=1,
 #         embed_dim=32, dropout=0.4, lr=1e-3, epochs=40,
 #     ),
 #     "bilstm_seq_esm_qsar": dict(              # BiLSTM Seq (+ESM+QSAR)
 #         model="bilstm_seq_esm",
-#         mlp_hidden=128 64, lstm_hidden=128, lstm_layers=1,
+#         mlp_hidden=[128, 64], lstm_hidden=128, lstm_layers=1,
 #         embed_dim=32, dropout=0.4, lr=3e-3, epochs=40,
 #     ),
- }
+    
+    }
 
 # predict_mic_combined.py expects MLP(ESM+QSAR) + pure BiLSTM
 COMBINED_MLP_TAG    = "mlp_both"
@@ -148,9 +149,9 @@ def build_train_cmd(model_tag: str, cfg: dict, seed: int) -> list[str]:
     if cfg.get("pure_bilstm"):
         cmd += ["--pure_bilstm"]
     if cfg.get("hidden_dims"):
-        cmd += ["--hidden_dims"] 
+        cmd += ["--hidden_dims"] + [str(x) for x in cfg["hidden_dims"]]
     if cfg.get("mlp_hidden"):
-        cmd += ["--mlp_hidden"] 
+        cmd += ["--mlp_hidden"] + [str(x) for x in cfg["mlp_hidden"]]
     if cfg.get("lstm_hidden"):
         cmd += ["--lstm_hidden", str(cfg["lstm_hidden"])]
     if cfg.get("lstm_layers"):
