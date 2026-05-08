@@ -43,3 +43,13 @@ results/generated/lstm/lstm_unfiltered.csv
 *.md
 *.dat
 
+results/features/
+results/mic_predictions/
+results/generated/
+results/filtering/
+results/selection/
+
+# But keep folder structure
+!models/**/.gitkeep
+!results/**/.gitkeep
+!data/**/.gitkeep

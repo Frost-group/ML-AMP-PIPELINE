@@ -19,9 +19,9 @@
 #         results/mic_predictions/combined/ensemble/<generator>_ensemble.csv
 
 # Run from the project root:
-#     python src/mic_prediction/multiple_seed.py
-#     python src/mic_prediction/multiple_seed.py --skip_train
-#     python src/mic_prediction/multiple_seed.py --skip_predict
+#     python workflow/multiple_seed.py
+#     python workflow/multiple_seed.py --skip_train
+#     python workflow/multiple_seed.py --skip_predict
 
 # For this pipeline, the ensemble MIC predictor chosen was: 0.6 MLP (ESM+QSAR) + 0.4 pure BiLSTM.
 

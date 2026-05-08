@@ -43,19 +43,21 @@ def top_candidates(
 if __name__ == "__main__":
 
     predictions = {
-        "GPT": "results/mic_prediction/ensembles/gpt_ensemble.csv",
-        "LSTM": "results/mic_prediction/ensembles/lstm_ensemble.csv",
-        "Finetuned": "results/mic_prediction/ensembles/finetuned_ensemble.csv"
+        "GPT":       "results/mic_predictions/combined/ensemble/gpt_ensemble.csv",
+        "LSTM":      "results/mic_predictions/combined/ensemble/lstm_ensemble.csv",
+        "Finetuned": "results/mic_predictions/combined/ensemble/finetuned_ensemble.csv",
     }
+
+    import os
+    os.makedirs("results/selection", exist_ok=True)
 
     for gen, file in predictions.items():
         ranked = top_candidates(
-            file,  
-            activity_col="log_MIC_ensemble_mean",
-            std_col="log_MIC_ensemble_std",
-            nearest_dbaasp="nearest_to_dbaasp",
+            file,
+            activity_col="log_mic_ensemble_mean",
+            std_col="log_mic_ensemble_std",
             top_n=100,
             std_weight=0.5,
             group=gen,
-            outpath = "results/selection/top100_{}.csv".format(gen.lower())
-            )
+            outpath="results/selection/top100_{}.csv".format(gen.lower()),
+        )
