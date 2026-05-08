@@ -15,13 +15,20 @@ venv/
 .DS_Store
 
 # ML/data outputs - avoid uploading large files
-data/
-datasets/
-models/
-checkpoints/
-outputs/
-results/
+
 debug_inputs/
+results/filtering/dbaasp_desc.csv
+results/filtering/finetuned_desc_filtered.csv
+results/filtering/finetuned_filtered_sequences.csv
+results/filtering/gpt_desc_filtered.csv
+results/filtering/gpt_filtered_sequences.csv
+results/filtering/lstm_desc_filtered.csv
+results/filtering/lstm_filtered_sequences.csv
+
+results/generated/finetuned/finetuned_unfiltered.csv
+results/generated/gpt/gpt_unfiltered.csv
+results/generated/lstm/lstm_unfiltered.csv
+
 *.jld2
 *.h5
 *.hdf5
