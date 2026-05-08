@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
-"""
-train_mlp.py - Train an MLP to predict peptide MIC from ESM + QSAR features.
-Evaluation includes drug-discovery-relevant metrics: Enrichment Factor, Spearman ρ, BEDROC.
-"""
+# #!/usr/bin/env python3
+
+# train_mic.py - Train MLP/BiLSTM models to predict peptide MIC from ESM (+ QSAR) features.
+# Evaluation includes drug-discovery-relevant metrics: Enrichment Factor, Spearman ρ, BEDROC.
+
 
 import argparse
 from datetime import datetime
