@@ -478,9 +478,9 @@ function finetune_dbaasp(dbaasp_path::String, pretrain_ckpt::String;
         n_layers = saved_args.n_layers,
         seqlen   = saved_args.seqlen,
         batchsz  = train_batchsz,
-        dropout  = 0.2,
-        lr       = 5e-4,
-        epochs   = 13,
+        dropout  = 0.1,
+        lr       = 1e-4,
+        epochs   = 3,
         testpercent = 0.1,
         kws...
     )
