@@ -32,6 +32,12 @@ BATCH_SIZE = 32
 DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 MAX_SEQ_LEN = 64  # Maximum peptide length for full embeddings (covers most AMPs)
 
+# Ensure bit-exact results across runs on GPU (transformer attention uses
+# non-deterministic CUDA atomics by default; benchmark mode picks fastest
+# kernel per run which can also vary).
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
+
 def get_args():
     parser = argparse.ArgumentParser(description="Generate ESM and QSAR features.")
     parser.add_argument('--input_csv', type=str, required=True, help="input CSV containing 'Sequence' and 'MIC'.")

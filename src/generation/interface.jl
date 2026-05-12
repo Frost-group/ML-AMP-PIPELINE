@@ -80,13 +80,14 @@ function main(cli_args)
             training_file = parsed_args["training_file"],
             epochs = parsed_args["epochs"],
             seed = parsed_args["seed"],
+            use_early_stopping = parsed_args["use_early_stopping"],
             ckpt_name = ckpt_name,
         )
         global args = trained_args
         global model = trained_model
     else
         println("Loading model from checkpoint...")
-        loaded_args, loaded_model = load_model(parsed_args["load"]; MODEL=MODEL)
+        loaded_model, loaded_alphabet, loaded_args = load_model(parsed_args["load"]; MODEL=MODEL)
         global args = loaded_args
         global model = loaded_model |> device
     end

@@ -722,6 +722,7 @@ end
 function train(MODEL=GPT; seed::Union{Nothing,Int}=nothing, verbose::Bool=true, ckpt_name::String="model-checkpoint.jld2", kws...)
     if seed !== nothing
         Random.seed!(seed)
+        CUDA.functional() && CUDA.seed!(seed)
     end
 
     args = Args(; kws...)
@@ -995,9 +996,17 @@ end
 # Handles checkpoints saved with older Args structs (missing fields are filled
 # from current defaults — happens when new fields are added after a ckpt was saved).
 function load_model(filename; MODEL=GPT)
-    data     = JLD2.load(filename)
-    raw_args = data["args"]
-    alphabet = data["alphabet"]
+    # Use jldopen to read only the keys we need.  JLD2.load() deserialises
+    # every key eagerly — including opt_state, which contains CuArrays when
+    # the checkpoint was saved on a CUDA machine — and explodes on CPU-only
+    # hosts.  Selective access avoids touching opt_state entirely.
+    raw_args, alphabet, model_state, best_epoch = jldopen(filename, "r") do f
+        ra = f["args"]
+        al = f["alphabet"]
+        ms = f["model_state"]
+        be = haskey(f, "best_epoch") ? f["best_epoch"] : nothing
+        ra, al, ms, be
+    end
 
     args = if raw_args isa Args
         raw_args
@@ -1011,13 +1020,12 @@ function load_model(filename; MODEL=GPT)
                 for f in fieldnames(Args))...)
     end
 
-    # Overwrite epochs with the actual best epoch so the printed value is meaningful.
-    if haskey(data, "best_epoch")
-        args.epochs = data["best_epoch"]
+    if best_epoch !== nothing
+        args.epochs = best_epoch
     end
 
     model = MODEL(args, alphabet)
-    Flux.loadmodel!(model, data["model_state"])
+    Flux.loadmodel!(model, model_state)
     return model, alphabet, args
 end
 
