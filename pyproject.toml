@@ -1,0 +1,17 @@
+[project]
+name = "ml-amp-pipeline"
+version = "0.1.0"
+requires-python = ">=3.11, <3.12"
+dependencies = [
+    "numpy",
+    "pandas",
+    "torch",
+    "h5py",
+    "tqdm",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "transformers",
+    "propy3",
+    "modlamp",
+]

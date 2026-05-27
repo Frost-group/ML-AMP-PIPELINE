@@ -86,7 +86,7 @@ function parse_run_args()
         "--N"
             help = "Number of sequences to generate per model"
             arg_type = Int
-            default = 100000
+            default = 250000
         "--temperature"
             help = "Sampling temperature"
             arg_type = Float64

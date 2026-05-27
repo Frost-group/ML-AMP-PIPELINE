@@ -4,6 +4,14 @@
 # to run chmod +x /path-to-code/ML-AMP-PIPELINE/workflow/run_embeddings.sh
 set -euo pipefail
 
+# ── Python environment (uv) ───────────────────────────────────────────────────
+VENV="$(dirname "$0")/../.venv"
+if [ ! -d "$VENV" ]; then
+    echo "ERROR: .venv not found. Run 'uv sync' from the project root first."
+    exit 1
+fi
+source "$VENV/bin/activate"
+
 mkdir -p results/features/lstm results/features/gpt results/features/finetuned
 
 echo "=== [1/4] DRAMP training data ==="

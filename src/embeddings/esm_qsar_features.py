@@ -1,13 +1,13 @@
 # esm_qsar_features.py
 
-# Generate embeddings (mean pooled ESM; per-residue ESM; QSAR) for MIC predictor
+# Generate embeddings (mean-pooled ESM; full-sequence ESM; QSAR) for MIC predictor
 
 # How to run 
 # python src/embeddings/esm_qsar_features.py \
   #--input_csv "data/databases/dramp/processed/dramp_coli.csv" \
   #--output_h5 "data/databases/dramp/processed/dramp_coli.h5"
 
-# pyhton src/embeddings/esm_qsar_features.py \
+# python src/embeddings/esm_qsar_features.py \
   #--input_csv "results/filtering/lstm_filtered_sequences.csv" \
   #--output_h5 "results/features/lstm/lstm_filtered.h5"
 
@@ -19,6 +19,8 @@ import h5py
 from tqdm import tqdm
 from propy import PyPro
 from transformers import EsmTokenizer, EsmModel
+from transformers import logging as hf_logging
+hf_logging.set_verbosity_error()
 import argparse
 import os
 
@@ -72,8 +74,12 @@ def extract_esm_embeddings(sequences, tokenizer, model):
     """
     Generates ESM embeddings for a list of sequences using batch processing.
 
-    Takes the SeqLength x HiddenDim set of vectors and projects it down to
-    a SINGLE vector of HiidenDem using MeanPooling.  
+    Takes the [SeqLen, HiddenDim] last_hidden_state and mean-pools it to a
+    single [HiddenDim] vector per peptide, excluding the CLS (position 0)
+    and EOS tokens from the average.
+
+    Returns:
+        np.ndarray [N, hidden_dim] — one mean-pooled embedding per sequence.
     """
     model.eval()
     embeddings = []
@@ -89,9 +95,8 @@ def extract_esm_embeddings(sequences, tokenizer, model):
         with torch.no_grad():
             outputs = model(**inputs)
             
-        # Get the 'last_hidden_state' [Batch, Seq_Len, Hidden_Dim]
-        # We perform Mean Pooling over the sequence length to get one vector per peptide
-        # Mask out padding tokens for accurate mean
+        # last_hidden_state: [Batch, Seq_Len, Hidden_Dim]
+        # Mean-pool over residue positions, masking out padding, CLS, and EOS tokens
         attn = inputs["attention_mask"].clone()
 
         attn[:, 0] = 0
@@ -140,8 +145,7 @@ def extract_esm_embeddings_full(sequences, tokenizer, model, max_len=MAX_SEQ_LEN
         # last_hidden_state: [Batch, max_len, Hidden_Dim]
         hidden_states = outputs.last_hidden_state.cpu().numpy()
         
-        # Compute actual lengths (sum of attention mask, minus 2 for <cls> and <eos>)
-        # But for BiLSTM we include all non-pad tokens, so just sum attention_mask
+        # Actual residue count: non-pad tokens minus 2 for <cls> and <eos> special tokens
         lengths = inputs['attention_mask'].sum(dim=1).cpu().numpy() - 2
         
         all_embeddings.append(hidden_states)
@@ -196,7 +200,6 @@ def main():
 
     # 3. Extract ESM Embeddings
     print(f"Loading ESM-2 Model: {ESM_MODEL_NAME}...")
-    print("Nb:  Don't worry about the Pool warning below, we're not using the Pool layer as we're not predicting the CLS token, just using the embeddings and mean pooling.")
     tokenizer = EsmTokenizer.from_pretrained(ESM_MODEL_NAME)
     model = EsmModel.from_pretrained(ESM_MODEL_NAME).to(DEVICE)
     

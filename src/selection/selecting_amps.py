@@ -1,3 +1,5 @@
+import os
+
 import pandas as pd
 import numpy as np
 from itertools import combinations
@@ -40,6 +42,43 @@ def top_candidates(
         print(f"Saved top {top_n} ranked peptides to --> {outpath}")
     return ranked
 
+
+def top_k_combined(
+    predictions,
+    activity_col="log_mic_ensemble_mean",
+    std_col="log_mic_ensemble_std",
+    top_k=50_000,
+    std_weight=0.5,
+    outpath=None,
+):
+    frames = []
+    for group, file in predictions.items():
+        df = pd.read_csv(file, usecols=["Sequence", activity_col, std_col])
+        df["Group"] = group
+        frames.append(df)
+
+    combined = pd.concat(frames, ignore_index=True)
+    combined["conservative_score"] = (
+        combined[activity_col] + std_weight * combined[std_col]
+    )
+
+    ranked = (
+        combined
+        .sort_values("conservative_score", ascending=True)
+        .head(top_k)
+        .reset_index(drop=True)
+    )
+    ranked.insert(0, "rank", ranked.index + 1)
+
+    # column order: rank, Sequence, Group, activity, std, score
+    ranked = ranked[["rank", "Sequence", "Group", activity_col, std_col, "conservative_score"]]
+
+    if outpath is not None:
+        ranked.to_csv(outpath, index=False)
+        print(f"Saved top {top_k} combined ranked peptides to --> {outpath}")
+    return ranked
+
+
 if __name__ == "__main__":
 
     predictions = {
@@ -48,7 +87,6 @@ if __name__ == "__main__":
         "Finetuned": "results/mic_predictions/combined/ensemble/finetuned_ensemble.csv",
     }
 
-    import os
     os.makedirs("results/selection", exist_ok=True)
 
     for gen, file in predictions.items():
@@ -61,3 +99,12 @@ if __name__ == "__main__":
             group=gen,
             outpath="results/selection/top100_{}.csv".format(gen.lower()),
         )
+
+    top_k_combined(
+        predictions,
+        activity_col="log_mic_ensemble_mean",
+        std_col="log_mic_ensemble_std",
+        top_k=150_000,
+        std_weight=0.5,
+        outpath="results/selection/top150k.csv",
+    )

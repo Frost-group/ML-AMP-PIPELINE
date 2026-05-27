@@ -13,6 +13,7 @@
 #   --skip_predict      Skip step 4b (per-seed MIC prediction)
 #   --skip_ensemble     Skip step 4c (cross-seed ensemble aggregation)
 #   --skip_select       Skip step 5  (top-100 candidate selection)
+#   --skip_synth        Skip step 6  (synthesizability ranking)
 #
 # Prerequisites:
 #   DRAMP training embeddings must exist before running step 4.
@@ -23,9 +24,17 @@
 
 set -euo pipefail
 
+# ── Python environment (uv) ───────────────────────────────────────────────────
+VENV="$(dirname "$0")/../.venv"
+if [ ! -d "$VENV" ]; then
+    echo "ERROR: .venv not found. Run 'uv sync' from the project root first."
+    exit 1
+fi
+source "$VENV/bin/activate"
+
 # ── Parse flags ───────────────────────────────────────────────────────────────
 SKIP_GENERATE=0; SKIP_FILTER=0; SKIP_EMBED=0
-SKIP_TRAIN=0;    SKIP_PREDICT=0; SKIP_ENSEMBLE=0; SKIP_SELECT=0
+SKIP_TRAIN=0;    SKIP_PREDICT=0; SKIP_ENSEMBLE=0; SKIP_SELECT=0; SKIP_SYNTH=0
 
 for arg in "$@"; do
     case $arg in
@@ -36,6 +45,7 @@ for arg in "$@"; do
         --skip_predict)   SKIP_PREDICT=1   ;;
         --skip_ensemble)  SKIP_ENSEMBLE=1  ;;
         --skip_select)    SKIP_SELECT=1    ;;
+        --skip_synth)     SKIP_SYNTH=1     ;;
         *) echo "Unknown option: $arg"; exit 1 ;;
     esac
 done
@@ -54,36 +64,36 @@ fi
 # ── Step 1: Generate peptides (Julia) ─────────────────────────────────────────
 if [ "$SKIP_GENERATE" -eq 0 ]; then
     echo ""
-    echo "=== [1/5] Generating peptides ==="
+    echo "=== [1/6] Generating peptides ==="
     julia --project=. src/generation/run_generation.jl \
         --gpt_ckpt      "models/generation/gpt/gpt_ckpt.jld2" \
         --lstm_ckpt     "models/generation/lstm/lstm_ckpt.jld2" \
         --finetune_ckpt "models/generation/finetuned/finetuned_model_lowlr3.jld2"
 else
-    echo "=== [1/5] Generation skipped ==="
+    echo "=== [1/6] Generation skipped ==="
 fi
 
 # ── Step 2: Filter sequences ──────────────────────────────────────────────────
 if [ "$SKIP_FILTER" -eq 0 ]; then
     echo ""
-    echo "=== [2/5] Filtering sequences ==="
+    echo "=== [2/6] Filtering sequences ==="
     python src/filtering/sorting.py
 else
-    echo "=== [2/5] Filtering skipped ==="
+    echo "=== [2/6] Filtering skipped ==="
 fi
 
 # ── Step 3: Compute ESM+QSAR embeddings for generated sequences ───────────────
 if [ "$SKIP_EMBED" -eq 0 ]; then
     echo ""
-    echo "=== [3/5] Computing embeddings ==="
+    echo "=== [3/6] Computing embeddings ==="
     bash workflow/run_embeddings.sh
 else
-    echo "=== [3/5] Embeddings skipped ==="
+    echo "=== [3/6] Embeddings skipped ==="
 fi
 
 # ── Step 4: Multi-seed training + ensemble MIC prediction ────────────────────
 echo ""
-echo "=== [4/5] Multi-seed MIC prediction ==="
+echo "=== [4/6] Multi-seed MIC prediction ==="
 MULTISEED_FLAGS=()
 [ "$SKIP_TRAIN" -eq 1 ]    && MULTISEED_FLAGS+=(--skip_train)
 [ "$SKIP_PREDICT" -eq 1 ]  && MULTISEED_FLAGS+=(--skip_predict)
@@ -93,10 +103,19 @@ python workflow/multiple_seed.py "${MULTISEED_FLAGS[@]+"${MULTISEED_FLAGS[@]}"}"
 # ── Step 5: Select top-100 candidates per generative model ────────────────────
 if [ "$SKIP_SELECT" -eq 0 ]; then
     echo ""
-    echo "=== [5/5] Selecting top-100 candidates ==="
+    echo "=== [5/6] Selecting top-100 candidates ==="
     python src/selection/selecting_amps.py
 else
-    echo "=== [5/5] Selection skipped ==="
+    echo "=== [5/6] Selection skipped ==="
+fi
+
+# ── Step 6: Synthesizability ranking and selection ────────────────────────────
+if [ "$SKIP_SYNTH" -eq 0 ]; then
+    echo ""
+    echo "=== [6/6] Synthesizability ranking ==="
+    python src/selection/amp_synthesizability.py --strict
+else
+    echo "=== [6/6] Synthesizability ranking skipped ==="
 fi
 
 echo ""

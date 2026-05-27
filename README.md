@@ -18,10 +18,12 @@ Pipeline for generating and evaluating novel antimicrobial peptides (AMPs) using
         ↓
 [5] Multi-seed MIC prediction        workflow/multiple_seed.py
         ↓
-[6] Select top-100 candidates        src/selection/selecting_amps.py
+[6] Rank top candidates              src/selection/selecting_amps.py
+        ↓
+[7] Synthesizability ranking         src/selection/amp_synthesizability.py
 ```
 
-Steps 2–6 are orchestrated by `workflow/run_pipeline.sh`.  
+Steps 2–7 are orchestrated by `workflow/run_pipeline.sh`.  
 Step 1 (training) is a one-time prerequisite and is run separately.
 
 ---
@@ -40,19 +42,20 @@ models/
     lstm/lstm_ckpt.jld2
     finetuned/finetuned_model_lowlr3.jld2
 results/
-  generated/      raw generated sequences
-  filtering/      filtered sequences + descriptor CSVs
-  features/       ESM+QSAR embeddings (.h5)
-  mic_predictions/
-  selection/      final top-100 CSVs per model
+  generated/        raw generated sequences
+  filtering/        filtered sequences + descriptor CSVs
+  features/         ESM+QSAR embeddings (.h5)
+  mic_predictions/  per-seed and ensemble MIC predictions
+  selection/        intermediate ranked CSVs (see Output files below)
+selected/           final synthesis shortlists and FASTA libraries (see Output files below)
 src/
-  generation/     Julia training & generation code
-  filtering/      physicochemical filtering
-  embeddings/     ESM-2 + QSAR feature extraction
-  mic_prediction/ MIC model training and prediction
-  selection/      top-candidate ranking
+  generation/       Julia training & generation code
+  filtering/        physicochemical filtering
+  embeddings/       ESM-2 + QSAR feature extraction
+  mic_prediction/   MIC model training and prediction
+  selection/        top-candidate ranking and synthesizability scoring
 workflow/
-  run_pipeline.sh       full pipeline (steps 2–6)
+  run_pipeline.sh       full pipeline (steps 2–7)
   run_embeddings.sh     step 4 only
   multiple_seed.py      step 5 only
 ```
@@ -68,11 +71,52 @@ Activate the environment before any Julia command:
 julia --project=.   # interactive, or prepend to every command below
 ```
 
-**Python** dependencies:
+**Python** dependencies are managed with [uv](https://docs.astral.sh/uv/).  
+`pyproject.toml` declares the direct dependencies; `uv.lock` pins every package
+(direct + transitive) to exact versions and is committed to the repository.
+
+### Python setup
+
+1. Install uv (once per machine):
 
 ```bash
-pip install -r requirements.txt
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
+
+2. Create the virtual environment and install all dependencies from the lockfile:
+
+```bash
+uv sync
+```
+
+This creates `.venv/` in the project root with a reproducible Python 3.11
+environment. Anyone running `uv sync` on any machine gets bit-for-bit the same
+packages.
+
+3. Activate the environment before running any Python command manually:
+
+```bash
+source .venv/bin/activate
+```
+
+Or prefix individual commands with `uv run`:
+
+```bash
+uv run python src/embeddings/esm_qsar_features.py --input_csv ...
+```
+
+The workflow shell scripts (`workflow/run_pipeline.sh`,
+`workflow/run_embeddings.sh`) activate the venv automatically — no manual
+activation needed when running the pipeline.
+
+### Adding or updating dependencies
+
+```bash
+uv add somepackage          # add a new dependency (updates pyproject.toml + uv.lock)
+uv lock --upgrade           # upgrade all packages to latest allowed versions
+```
+
+Commit both `pyproject.toml` and `uv.lock` after any dependency change.
 
 ---
 
@@ -204,14 +248,14 @@ python src/embeddings/esm_qsar_features.py \
 bash workflow/run_pipeline.sh
 ```
 
-This executes steps 2–6 in order. Skip flags let you resume from any point:
+This executes steps 2–7 in order. Skip flags let you resume from any point:
 
 ```bash
 # Re-run from MIC prediction onwards (embeddings already done)
 bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed
 
-# Re-run only the ensemble aggregation and selection
-bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed --skip_train --skip_predict
+# Re-run only selection and synthesizability (predictions already done)
+bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed --skip_train --skip_predict --skip_ensemble
 ```
 
 | Flag | Skips |
@@ -222,14 +266,116 @@ bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed --skip_
 | `--skip_train` | MIC model training |
 | `--skip_predict` | Per-seed MIC prediction |
 | `--skip_ensemble` | Cross-seed ensemble aggregation |
-| `--skip_select` | Top-100 candidate selection |
+| `--skip_select` | Top-candidate ranking (step 6) |
+| `--skip_synth` | Synthesizability ranking (step 7) |
 
-### Outputs
+---
 
-| File | Description |
+## Step 6 — Candidate ranking (`selecting_amps.py`)
+
+`src/selection/selecting_amps.py` produces two types of output from the ensemble MIC predictions:
+
+**Per-model top-100 CSVs** — the 100 best peptides from each generative model, ranked by conservative score (mean predicted log MIC + 0.5 × std), saved to:
+
+- `results/selection/top100_gpt.csv`
+- `results/selection/top100_lstm.csv`
+- `results/selection/top100_finetuned.csv`
+
+**Combined large pool** — top 150 000 peptides across all three models combined, ranked by conservative score, saved to `results/selection/top150k.csv`. This is the input for the synthesizability step.
+
+---
+
+## Step 7 — Synthesizability ranking (`amp_synthesizability.py`)
+
+`src/selection/amp_synthesizability.py` scores every candidate for solid-phase peptide synthesis (SPPS) feasibility. It runs two independent pipelines and produces six output files.
+
+### Synthesizability scoring
+
+Each peptide receives a composite synthesizability score (0–100) computed from six weighted dimensions using modlAMP descriptors:
+
+| Dimension | Weight | What it captures |
+|---|---|---|
+| Instability index | 17% | In-vivo stability (Guruprasad 1990) |
+| Length | 16% | SPPS coupling yield by chain length |
+| Net charge (pH 7.4) | 17% | Solubility and membrane attraction |
+| Hydrophobicity (KD) | 17% | On-resin aggregation risk |
+| Motif penalties | 17% | Known SPPS failure patterns (multi-Cys, di-Pro, hydrophobic runs ≥5, etc.) |
+| Amphipathicity | 16% | Hydrophobic moment (Eisenberg) |
+
+Each peptide is then classified as **PASS**, **WARN**, or **FAIL**:
+
+| Flag | Meaning |
 |---|---|
-| `results/generated/{model}/` | Raw generated sequences |
-| `results/filtering/` | Filtered sequences and descriptor CSVs |
-| `results/features/{model}/` | ESM+QSAR embeddings (.h5) |
-| `results/mic_predictions/combined/ensemble/` | Per-generator ensemble MIC predictions |
-| `results/selection/top100_{gpt,lstm,finetuned}.csv` | Final ranked candidates |
+| PASS | No synthesis threshold breached. Safe to order. |
+| WARN | One minor breach (e.g. instability slightly above 40). Achievable with precautions — request LC-MS QC on delivery. |
+| FAIL | Multiple breaches or a single critical breach (excess hydrophobicity, length > 30, motif flags). Excluded from all synthesis shortlists. |
+
+### Peptide identifiers (`peptide_id`)
+
+Every peptide is assigned a stable identifier of the form `LP_{model}{N}`, where the prefix encodes the generative model:
+
+| Model | Prefix | Example |
+|---|---|---|
+| GPT | `G` | `LP_G001` |
+| LSTM | `L` | `LP_L042` |
+| Fine-tuned | `FT` | `LP_FT007` |
+
+The number `N` reflects the peptide's **synthesizability rank within its model** in the pool where it was first labelled (the large 50k pool runs first; the small top-100 pool reuses the same labels for any overlapping sequences). The same `peptide_id` appears consistently across all output files — a peptide that appears in both `synthesis.csv` and `top50k_synthesis.csv` carries the same identifier in both.
+
+### Output files
+
+The script produces six files split across two directories.
+
+#### `results/selection/` — complete ranked tables (diagnostic)
+
+These files score and rank **all** peptides including FAIL, sorted by **synthesizability score descending** (rank 1 = best synthesis candidate). Use these to audit the full scoring results or inspect why a peptide was flagged.
+
+| File | Input pool | Contents |
+|---|---|---|
+| `synthesizability_ranked.csv` | ~300 peptides (top 100 per model) | All peptides ranked by synthesizability; includes PASS, WARN, and FAIL |
+| `synthesizability_summary.txt` | — | Human-readable report: per-model breakdown, top-25 table, motif flag frequency |
+| `top50k_synthesizability_ranked.csv` | top150k pool | Top 50 000 PASS+WARN peptides ranked by synthesizability; FAIL already removed |
+| `top50k_synthesizability_ranked.txt` | — | Corresponding report for the large-pool pipeline |
+
+#### `selected/` — synthesis shortlists (actionable)
+
+These files contain only the peptides recommended for ordering. They are **filtered to PASS only** and **sorted by predicted MIC ascending** (most potent = row 1). The `rank` column in these files is **not** the row position — it is the synthesizability rank carried over from the corresponding `results/selection/` table, so you can cross-reference a peptide's synthesis quality against its activity priority.
+
+| File | Input pool | `rank` column meaning | Row order |
+|---|---|---|---|
+| `synthesis.csv` | ~300 peptides (top 100 per model) | Synthesizability rank among all ~300 scored peptides | MIC ascending (most potent first) |
+| `top50k_synthesis.csv` | top150k pool | Synthesizability rank among the top-50k PASS+WARN peptides | MIC ascending (most potent first) |
+| `VINCI_library_top100.fasta` | `synthesis.csv` | — | Same as `synthesis.csv` |
+| `VINCI_library_50k.fasta` | `top50k_synthesis.csv` | — | Same as `top50k_synthesis.csv` |
+
+FASTA headers use the `peptide_id` (e.g. `>LP_G001`), so every sequence can be traced back to its row in the ranked tables.
+
+### Running the synthesizability step standalone
+
+```bash
+# Lenient mode — PASS + WARN in synthesis shortlists (default)
+python src/selection/amp_synthesizability.py
+
+# Strict mode — PASS only
+python src/selection/amp_synthesizability.py --strict
+```
+
+---
+
+## Databases used for training
+
+**GPT, LSTM and fine-tuning:** DBAASP [1] — filtered to peptides with unmodified termini, canonical amino acids, unique sequences, and length < 30 residues, yielding 6,853 sequences.
+
+**Pre-training (finetuned model):** AMPSphere [2] — filtered to canonical amino acids, unique sequences, and length < 100 residues.
+
+**MIC prediction:** DRAMP [3] — filtered to AMPs active against *E. coli*. All values were converted to µg/mL using the calculated peptide molecular weight; multiple values for the same peptide were reduced to the geometric mean. MIC values were log₁₀-transformed prior to modelling. After removing sequences with non-canonical amino acids, special characters, and duplicates, 1,793 peptides remained.
+
+---
+
+## References
+
+[1] Pirtskhalava M. et al. DBAASP v3: database of antimicrobial/cytotoxic activity and structure of peptides as a resource for development of new therapeutics. *Nucleic Acids Research* 49, D288–D297 (2021). https://doi.org/10.1093/nar/gkaa991
+
+[2] Santos-Júnior C. D. et al. AMPSphere: The Worldwide Survey of Prokaryotic Antimicrobial Peptides (2022). https://doi.org/10.5281/zenodo.6511404
+
+[3] Shi G. et al. DRAMP 3.0: An Enhanced Comprehensive Data Repository of Antimicrobial Peptides. *Nucleic Acids Res.* 50, D488–D496 (2022). https://doi.org/10.1093/nar/gkab651
