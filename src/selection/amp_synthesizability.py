@@ -343,7 +343,7 @@ def score_motifs(seq):
 def score_amphipathicity(hm):
     """
     Hydrophobic moment (Eisenberg 1982) via modlAMP PeptideDescriptor('eisenberg').
-    Moderate HM (0.2-0.5): distinct hydrophilic face keeps the peptide solvated
+    Moderate HM (0.2-0.6): distinct hydrophilic face keeps the peptide solvated
     post-synthesis and predicts good AMP activity.
     High HM (> 0.7): one face is excessively hydrophobic → aggregation risk.
     """
@@ -370,8 +370,8 @@ def compute_descriptors(sequences):
       aliphatic_index()          — aliphatic index (Val/Leu/Ile ratio)
 
     PeptideDescriptor scales used:
-      'kytedoolittle'            — mean KD hydrophobicity (global average)
-      'eisenberg'                — hydrophobic moment (global average)
+      'kytedoolittle'            — mean KD hydrophobicity (global average; no positional info)
+      'eisenberg'                — hydrophobic moment (global average; captures spatial periodicity)
     """
     # GlobalDescriptor — re-instantiate between calls (modlAMP mutates in place)
     gd = GlobalDescriptor(sequences)
@@ -888,10 +888,10 @@ def run_top50k_pipeline(path=TOP150K_INPUT, strict=False):
     _write_top100k_report(df_50k, n_input=len(df), strict=strict)
     print(f"       Top-50k report        ->  {TOP50K_OUTPUT_TXT}")
 
-    # PASS-only selection: keep rank/peptide_id from synthesizability ranking,
+    # PASS+WARN selection: keep rank/peptide_id from synthesizability ranking,
     # re-order by MIC ascending (most potent first) — mirrors selected/synthesis.csv
     df_pass = (
-        df_50k[df_50k["synthesis_flag"] == "PASS"]
+        df_50k[df_50k["synthesis_flag"].isin(["PASS", "WARN"])]
         .copy()
         .sort_values(COL_MEAN, ascending=True)
         .reset_index(drop=True)
@@ -902,7 +902,7 @@ def run_top50k_pipeline(path=TOP150K_INPUT, strict=False):
         TOP50K_SELECTION, index=False, float_format="%.6f"
     )
     _write_fasta(df_pass, FASTA_50K)
-    print(f"       PASS-only selection    ->  {TOP50K_SELECTION}  ({len(df_pass)} peptides)")
+    print(f"       PASS+WARN selection    ->  {TOP50K_SELECTION}  ({len(df_pass)} peptides)")
     print(f"       FASTA library         ->  {FASTA_50K}\n")
 
     return df_50k, seq_label_map
@@ -998,53 +998,20 @@ def _write_top100k_report(df, n_input, strict=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Rank AMP candidates by synthesizability and filter for selection.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Filter modes
-------------
-  (default / --lenient)
-      Keeps PASS and WARN peptides in selected/synthesis.csv.
-      WARN = one minor breach (e.g. instability slightly above 40).
-      Synthesis is achievable; request LC-MS QC on delivery.
-
-  --strict
-      Keeps only PASS peptides — no threshold breached at all.
-      Use this when synthesis cost is high or batch purity is critical.
-
-Examples
---------
-  python amp_synthesizability.py              # lenient (PASS + WARN)
-  python amp_synthesizability.py --strict     # strict  (PASS only)
-  python amp_synthesizability.py --lenient    # same as default, explicit
-        """,
     )
-
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--strict",
-        action="store_true",
-        help="Include only PASS peptides in selected/synthesis.csv (no threshold breaches).",
-    )
-    mode.add_argument(
-        "--lenient",
-        action="store_true",
-        help="Include PASS and WARN peptides in selected/synthesis.csv (default behaviour).",
-    )
-
     args = parser.parse_args()
-    strict = args.strict
 
-    # Run top-50k pipeline first so its LP_ labels seed the main pipeline,
-    # guaranteeing that the same peptide gets the same identifier in both CSVs.
+    # top-50k: lenient (PASS + WARN) — broader library for downstream screening
+    # top-100: strict  (PASS only)   — high-confidence candidates for direct synthesis
     seq_label_map = None
     try:
-        _, seq_label_map = run_top50k_pipeline(strict=strict)
+        _, seq_label_map = run_top50k_pipeline(strict=False)
     except FileNotFoundError as e:
         print(f"\n[INFO] Skipping top-50k pipeline ({e}). "
               f"LP_ labels in synthesizability_ranked.csv will be assigned independently.\n")
 
     try:
-        df_ranked, df_selected = run_pipeline(strict=strict, seq_label_map=seq_label_map)
+        df_ranked, df_selected = run_pipeline(strict=True, seq_label_map=seq_label_map)
     except (FileNotFoundError, ValueError) as e:
         print(f"\n[ERROR] {e}")
         sys.exit(1)

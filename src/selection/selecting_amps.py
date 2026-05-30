@@ -1,3 +1,7 @@
+# Ranks antimicrobial peptide (AMP) candidates from ensemble MIC predictions using a
+# conservative score (predicted log MIC + weighted uncertainty). Supports per-group
+# top-N selection and cross-group combined ranking.
+
 import os
 
 import pandas as pd

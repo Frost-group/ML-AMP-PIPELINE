@@ -26,9 +26,8 @@ import os
 
 # --- Configuration ---
 # Mini 150M parameter model (640 embedding dimension). 
-# Most publications uses the medium 650M one, "facebook/esm2_t33_650M_UR50D"
 # t6_8M, t12_35M, t30_150M, t33_650M, t36_3B, t48_15B
-#    15B (!!!!)
+
 ESM_MODEL_NAME = "facebook/esm2_t30_150M_UR50D"
 BATCH_SIZE = 32
 DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')

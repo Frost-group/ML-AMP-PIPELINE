@@ -205,7 +205,7 @@ julia --project=. src/generation/finetune_gpt.jl \
     --both \
     --ampsphere    "data/databases/ampsphere/ampsphere.dat" \
     --dbaasp       "data/databases/dbaasp/processed/DBAASP<30.txt" \
-    --pretrain_ckpt "models/generation/finetuned/ampsphere_pretrain.jld2" \
+    --pretrain_ckpt "models/generation/finetuned/ampsphere_pretrain3.jld2" \
     --finetune_ckpt "models/generation/finetuned/finetuned_model_lowlr3.jld2" \
     --stage2_batchsz 32
 ```
@@ -281,7 +281,7 @@ bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed --skip_
 - `results/selection/top100_lstm.csv`
 - `results/selection/top100_finetuned.csv`
 
-**Combined large pool** — top 150 000 peptides across all three models combined, ranked by conservative score, saved to `results/selection/top150k.csv`. This is the input for the synthesizability step.
+**Combined large pool** — top 150 000 peptides across all three models combined, ranked by conservative score, saved to `results/selection/top150k.csv`. This is the input for the synthesizability step. 
 
 ---
 
@@ -291,7 +291,7 @@ bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed --skip_
 
 ### Synthesizability scoring
 
-Each peptide receives a composite synthesizability score (0–100) computed from six weighted dimensions using modlAMP descriptors:
+Each peptide receives a composite synthesizability score (0–100) computed from six approximately equally weighted dimensions using modlAMP [4] descriptors:
 
 | Dimension | Weight | What it captures |
 |---|---|---|
@@ -379,3 +379,6 @@ python src/selection/amp_synthesizability.py --strict
 [2] Santos-Júnior C. D. et al. AMPSphere: The Worldwide Survey of Prokaryotic Antimicrobial Peptides (2022). https://doi.org/10.5281/zenodo.6511404
 
 [3] Shi G. et al. DRAMP 3.0: An Enhanced Comprehensive Data Repository of Antimicrobial Peptides. *Nucleic Acids Res.* 50, D488–D496 (2022). https://doi.org/10.1093/nar/gkab651
+
+[4] Müller, A. T.; Gabernet, G.; Hiss, J. A.; Schneider, G. modlAMP: Python for Antimicrobial Peptides. Bioinformatics 2017, 33 (17), 2753–2755. https://doi.org/10.1093/bioinformatics/btx285.
+

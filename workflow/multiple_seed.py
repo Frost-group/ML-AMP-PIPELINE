@@ -30,6 +30,7 @@ import os
 import subprocess
 import sys
 
+import h5py
 import pandas as pd
 
 # ── Seeds & paths ─────────────────────────────────────────────────────────────
@@ -122,6 +123,11 @@ def ensemble_csv_path(model_tag: str, generator: str) -> str:
     )
 
 
+def h5_n_samples(h5_path: str) -> int:
+    with h5py.File(h5_path, "r") as f:
+        return int(f.attrs.get("n_samples", f["sequences"].shape[0]))
+
+
 def run(cmd: list[str]) -> None:
     print("  CMD:", " ".join(cmd))
     subprocess.run(cmd, check=True)
@@ -193,8 +199,13 @@ def phase_predict() -> None:
             os.makedirs(os.path.dirname(out_csv), exist_ok=True)
 
             if os.path.exists(out_csv):
-                print(f"\n  [skip] combined seed={seed} {gen_tag} — predictions exist")
-                continue
+                expected = h5_n_samples(h5_file)
+                actual   = sum(1 for _ in open(out_csv)) - 1  # subtract header
+                if actual == expected:
+                    print(f"\n  [skip] combined seed={seed} {gen_tag} — predictions exist ({actual} rows)")
+                    continue
+                print(f"\n  [stale] combined seed={seed} {gen_tag} — {actual} rows in CSV vs {expected} in H5, re-running")
+                os.remove(out_csv)
 
             print(f"\n  ── combined  seed={seed}  generator={gen_tag} ──")
             run([

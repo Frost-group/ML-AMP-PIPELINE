@@ -113,7 +113,7 @@ fi
 if [ "$SKIP_SYNTH" -eq 0 ]; then
     echo ""
     echo "=== [6/6] Synthesizability ranking ==="
-    python src/selection/amp_synthesizability.py --strict
+    python src/selection/amp_synthesizability.py
 else
     echo "=== [6/6] Synthesizability ranking skipped ==="
 fi
