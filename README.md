@@ -339,26 +339,29 @@ These files score and rank **all** peptides including FAIL, sorted by **synthesi
 
 #### `selected/` — synthesis shortlists (actionable)
 
-These files contain only the peptides recommended for ordering. They are **filtered to PASS only** and **sorted by predicted MIC ascending** (most potent = row 1). The `rank` column in these files is **not** the row position — it is the synthesizability rank carried over from the corresponding `results/selection/` table, so you can cross-reference a peptide's synthesis quality against its activity priority.
+These files contain only the peptides recommended for ordering, **sorted by predicted MIC ascending** (most potent = row 1). The filter stringency differs by pool:
 
-| File | Input pool | `rank` column meaning | Row order |
-|---|---|---|---|
-| `synthesis.csv` | ~300 peptides (top 100 per model) | Synthesizability rank among all ~300 scored peptides | MIC ascending (most potent first) |
-| `top50k_synthesis.csv` | top150k pool | Synthesizability rank among the top-50k PASS+WARN peptides | MIC ascending (most potent first) |
-| `VINCI_library_top100.fasta` | `synthesis.csv` | — | Same as `synthesis.csv` |
-| `VINCI_library_50k.fasta` | `top50k_synthesis.csv` | — | Same as `top50k_synthesis.csv` |
+- **`synthesis.csv` (top-100 pool) — PASS only.** Only peptides with no synthesis threshold breached. High-confidence candidates for direct ordering.
+- **`top50k_synthesis.csv` (large pool) — PASS + WARN.** Includes peptides with one minor breach alongside fully clean sequences. Broader screening library; request LC-MS QC on delivery for any WARN entry.
+
+The `rank` column is **not** the row position — it is the synthesizability rank carried over from the corresponding `results/selection/` table, so you can cross-reference a peptide's synthesis quality against its activity priority.
+
+| File | Input pool | Filter | `rank` column meaning | Row order |
+|---|---|---|---|---|
+| `synthesis.csv` | ~300 peptides (top 100 per model) | PASS only | Synthesizability rank among all ~300 scored peptides | MIC ascending (most potent first) |
+| `top50k_synthesis.csv` | top150k pool | PASS + WARN | Synthesizability rank among the top-50k PASS+WARN peptides | MIC ascending (most potent first) |
+| `VINCI_library_top100.fasta` | `synthesis.csv` | PASS only | — | Same as `synthesis.csv` |
+| `VINCI_library_50k.fasta` | `top50k_synthesis.csv` | PASS + WARN | — | Same as `top50k_synthesis.csv` |
 
 FASTA headers use the `peptide_id` (e.g. `>LP_G001`), so every sequence can be traced back to its row in the ranked tables.
 
 ### Running the synthesizability step standalone
 
 ```bash
-# Lenient mode — PASS + WARN in synthesis shortlists (default)
 python src/selection/amp_synthesizability.py
-
-# Strict mode — PASS only
-python src/selection/amp_synthesizability.py --strict
 ```
+
+Filter stringency is fixed per output: `synthesis.csv` (top-100 pool) always uses **PASS only**; `top50k_synthesis.csv` (large pool) always uses **PASS + WARN**.
 
 ---
 
