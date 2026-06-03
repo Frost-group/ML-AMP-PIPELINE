@@ -1,5 +1,5 @@
 ## Originally from: https://raw.githubusercontent.com/FluxML/model-zoo/refs/heads/master/text/nanogpt/gpt.jl
-# Andrej Karpathy's nanoGPT implemented in Flux by Dan Stahlke (?)
+# Andrej Karpathy's nanoGPT implemented in Flux 
 
 ## Train standalone GPT and LSTM models and save model checkpoints 
 ## to the appropriate models/generation/ subdirectory.
