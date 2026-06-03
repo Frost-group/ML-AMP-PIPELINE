@@ -385,3 +385,24 @@ Filter stringency is fixed per output: `synthesis.csv` (top-100 pool) always use
 
 [4] Müller, A. T.; Gabernet, G.; Hiss, J. A.; Schneider, G. modlAMP: Python for Antimicrobial Peptides. Bioinformatics 2017, 33 (17), 2753–2755. https://doi.org/10.1093/bioinformatics/btx285.
 
+
+## Acknowledgements
+
+The full repository and majority of the codebase was designed and built by **Lucrezia Polloni**. 
+
+### Contributed Files
+The following files were originally written by **Professor Jarvist Frost**:
+
+| File | Notes |
+|------|-------|
+| `gpt_new.jl` | Written by Jarvist Frost (Originally from: https://raw.githubusercontent.com/FluxML/model-zoo/refs/heads/master/text/nanogpt/gpt.jl); partially adapted and fully trained by Lucrezia Polloni |
+| `esm_Qsar_features.py` | Written by Jarvist Moore Frost; additional features added by Lucrezia Polloni |
+
+Contacts
+
+Lucrezia Polloni
+LinkedIn: https://www.linkedin.com/in/lucrezia-polloni/ 
+email: zelinda.polloni@gmail.com
+
+Jarvist Moore Frost
+jarvist.frost@imperial.ac.uk
