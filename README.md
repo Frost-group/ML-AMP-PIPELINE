@@ -396,9 +396,9 @@ The following files were originally written by **Professor Jarvist Frost**:
 | File | Notes |
 |------|-------|
 | `gpt_new.jl` | Written by Jarvist Frost (Originally from: https://raw.githubusercontent.com/FluxML/model-zoo/refs/heads/master/text/nanogpt/gpt.jl); partially adapted and fully trained by Lucrezia Polloni |
-| `esm_Qsar_features.py` | Written by Jarvist Moore Frost; additional features added by Lucrezia Polloni |
+| `esm_qsar_features.py` | Written by Jarvist Moore Frost; additional features added by Lucrezia Polloni |
 
-Contacts
+### Contacts
 
 Lucrezia Polloni
 LinkedIn: https://www.linkedin.com/in/lucrezia-polloni/ 
