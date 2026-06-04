@@ -2,6 +2,61 @@
 
 Pipeline for generating and evaluating novel antimicrobial peptides (AMPs) using generative language models and a multi-seed MIC predictor.
 
+This repository is a submission to the [AMP Challenge 2027](https://github.com/szczurek-lab/amp-challenge-2027?tab=readme-ov-file#readme) in the **Gram-Negative Activity** category.
+
+---
+
+## AMP Challenge 2027 — Quick start
+
+The challenge entry point generates a 50,000-sequence library and a top-100 ranked list targeting gram-negative activity, guided by *E. coli* MIC predictions.
+
+### Prerequisites
+
+- Python 3.11 with [uv](https://docs.astral.sh/uv/) installed
+- Julia 1.10+ with the project environment activated (`julia --project=.`)
+- Model checkpoints present in `models/` (see [Step 1](#step-1--training-the-generative-models))
+- DRAMP training embeddings generated once (see [Step 2](#step-2--running-the-full-pipeline))
+
+### Install dependencies
+
+```bash
+uv sync
+```
+
+### Run
+
+```bash
+uv run generate_gram_neg
+```
+
+This runs the full pipeline and writes:
+
+| Output | Contents |
+|---|---|
+| `gram_neg/library.fasta` | 50,000 unique AMP candidates |
+| `gram_neg/top.fasta` | Top-100 ranked sequences |
+
+### Options
+
+```
+--n-sequences   Number of sequences in the output library  (default: 50000)
+--top-k         Number of top-ranked sequences to output   (default: 100)
+--seed          Random seed for reproducible generation    (default: 42)
+--length        Maximum generated sequence length          (default: 50)
+```
+
+Example with explicit defaults:
+
+```bash
+uv run generate_gram_neg --n-sequences 50000 --top-k 100 --seed 42 --length 50
+```
+
+### Validate submission
+
+```bash
+uv run python scripts/verify_submission.py <github-url> gram_neg
+```
+
 ---
 
 ## Pipeline overview

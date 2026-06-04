@@ -16,6 +16,16 @@ import numpy as np
 import pandas as pd
 from modlamp.descriptors import GlobalDescriptor
 
+def load_antibacterial(fasta_path):
+    seqs = set()
+    with open(fasta_path) as f:
+        for line in f:
+            line = line.strip().upper()
+            if line and not line.startswith(">"):
+                seqs.add(line)
+    return seqs
+
+
 def keep_canonical(seq, AA20):
     seq = seq.strip().upper() 
     return len(seq) > 0 and set(seq).issubset(AA20) 
@@ -56,9 +66,9 @@ def boundaries(df, lower=0.05, upper=0.95):
 
     return upper_bound, lower_bound, highest, lowest
 
-def filtered(df, model, sequences, lower_bound, upper_bound, outpath_df, outpath_sequences): 
+def filtered(df, model, sequences, lower_bound, upper_bound, outpath_df, outpath_sequences, antibacterial_seqs=None):
     mask = np.ones(len(df), dtype=bool)
-    
+
     wanted = [
         "Length",
         "MW",
@@ -69,15 +79,22 @@ def filtered(df, model, sequences, lower_bound, upper_bound, outpath_df, outpath
         "BomanInd",
         "AliphaticInd",
         "pI",
-    ] 
+    ]
 
     for col in wanted:
         mask &= (df[col] >= lower_bound[col]) & (df[col] <= upper_bound[col])
-    
+
     df_filtered = df[mask].copy()
 
+    if antibacterial_seqs:
+        before = len(df_filtered)
+        df_filtered = df_filtered[~df_filtered["Sequence"].isin(antibacterial_seqs)].copy()
+        dropped = before - len(df_filtered)
+        if dropped > 0:
+            print(f"[{model}] Dropped {dropped} sequences identical to antibacterial reference.")
+
     # seqs_filtered = [s for s, keep in zip(sequences, mask) if keep]
-    # df_filtered.insert(0, "Sequence", seqs_filtered)    
+    # df_filtered.insert(0, "Sequence", seqs_filtered)
     df_filtered.to_csv(outpath_df, index=False)
 
     # DF with Sequence and MIC column for ESM embedding 
@@ -100,10 +117,13 @@ def filtered(df, model, sequences, lower_bound, upper_bound, outpath_df, outpath
 if __name__ == "__main__":
     AA20 = set('ACDEFGHIKLMNPQRSTVWY')
 
+    antibacterial_seqs = load_antibacterial("data/antibacterial.fasta")
+    print(f"Loaded {len(antibacterial_seqs)} antibacterial reference sequences.")
+
     # Caclulate descriptors for DBAASP reference dataset
     dbaasp_file = "data/databases/dbaasp/processed/DBAASP<30.txt"
     dbaasp_outpath = "results/filtering/dbaasp_desc.csv"
-    
+
     dbaasp_df, dbaasp_sequences = descriptors(dbaasp_file, AA20, outpath=dbaasp_outpath)
 
     # Calculate DBAASP 5th - 95th percentile boundaries
@@ -124,9 +144,9 @@ if __name__ == "__main__":
 
     df_gpt, sequences_gpt = descriptors(gpt_file, AA20, outpath=None)
     df_lstm, sequences_lstm = descriptors(lstm_file, AA20, outpath=None)
-    df_finetuned, sequences_finetuned = descriptors(finetuned_file, AA20, outpath=None) 
+    df_finetuned, sequences_finetuned = descriptors(finetuned_file, AA20, outpath=None)
 
-    # Filter generated datasets based on DBAASP boundaries
-    df_gpt_filtered, mask = filtered(df_gpt, "gpt", sequences_gpt, lower_bound, upper_bound, gpt_outpath, gpt_sequences_outpath)
-    df_lstm_filtered, mask = filtered(df_lstm, "lstm", sequences_lstm, lower_bound, upper_bound, lstm_outpath, lstm_sequences_outpath)      
-    df_finetuned_filtered, mask = filtered(df_finetuned, "finetuned", sequences_finetuned, lower_bound, upper_bound, finetuned_outpath, finetuned_sequences_outpath) 
+    # Filter generated datasets based on DBAASP boundaries, then drop antibacterial matches
+    df_gpt_filtered, mask = filtered(df_gpt, "gpt", sequences_gpt, lower_bound, upper_bound, gpt_outpath, gpt_sequences_outpath, antibacterial_seqs=antibacterial_seqs)
+    df_lstm_filtered, mask = filtered(df_lstm, "lstm", sequences_lstm, lower_bound, upper_bound, lstm_outpath, lstm_sequences_outpath, antibacterial_seqs=antibacterial_seqs)
+    df_finetuned_filtered, mask = filtered(df_finetuned, "finetuned", sequences_finetuned, lower_bound, upper_bound, finetuned_outpath, finetuned_sequences_outpath, antibacterial_seqs=antibacterial_seqs)
