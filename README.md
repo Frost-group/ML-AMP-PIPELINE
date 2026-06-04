@@ -109,6 +109,11 @@ src/
   embeddings/       ESM-2 + QSAR feature extraction
   mic_prediction/   MIC model training and prediction
   selection/        top-candidate ranking and synthesizability scoring
+  amp_challenge_2027/
+    generate_gram_neg.py  AMP Challenge 2027 entry point (gram-negative category)
+gram_neg/           challenge submission outputs (written by generate_gram_neg)
+  library.fasta         50,000-sequence AMP library
+  top.fasta             top-100 ranked sequences
 workflow/
   run_pipeline.sh       full pipeline (steps 2–7)
   run_embeddings.sh     step 4 only
