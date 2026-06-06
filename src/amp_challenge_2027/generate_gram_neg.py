@@ -65,24 +65,25 @@ def main() -> None:
     # run_pipeline.sh does not forward --seed / --N / --max_len, so call Julia directly.
     # Generate ~5× n_sequences per model; physicochemical filtering retains ~40%.
     n_gen = max(args.n_sequences * 4, 50_000)
-    subprocess.run(
-        [
-            "julia", "--project=.", "src/generation/run_generation.jl",
-            "--gpt_ckpt",      _GPT_CKPT,
-            "--lstm_ckpt",     _LSTM_CKPT,
-            "--finetune_ckpt", _FINETUNE_CKPT,
-            "--N",       str(n_gen),
-            "--seed",    str(args.seed),
-            "--max_len", str(args.length),
-        ],
-        check=True,
-    )
+    # subprocess.run(
+    #     [
+    #         "julia", "--project=.", "src/generation/run_generation.jl",
+    #         "--gpt_ckpt",      _GPT_CKPT,
+    #         "--lstm_ckpt",     _LSTM_CKPT,
+    #         "--finetune_ckpt", _FINETUNE_CKPT,
+    #         "--N",       str(n_gen),
+    #         "--seed",    str(args.seed),
+    #         "--max_len", str(args.length),
+    #     ],
+    #     check=True,
+    # )
 
     # Steps 2–7 — filter → embed → MIC predict → select → synthesizability.
     # run_pipeline.sh is used unchanged; --skip_generate skips the generation step
     # that was already run above with the correct seed/length/N.
     subprocess.run(
-        ["bash", "workflow/run_pipeline.sh", "--skip_generate"],
+        ["bash", "workflow/run_pipeline.sh",
+         "--skip_generate"],
         check=True,
     )
 

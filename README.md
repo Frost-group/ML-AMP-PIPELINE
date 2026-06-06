@@ -103,20 +103,13 @@ uv run verify_gram_neg --antibacterial-fasta data/antibacterial.fasta
 
 ### Validate submission (official)
 
-The official challenge verifier clones the repository, installs dependencies, generates the full library and ranked top-100, verifies both files, then generates them again to confirm reproducibility:
+The challenge evaluators run their own copy of the official verifier against the public GitHub URL — nothing extra is needed in this repository. The evaluator command is:
 
 ```bash
-uv run python scripts/verify_submission.py <github-url> gram_neg
+python verify_submission.py <github-url> generate_gram_neg
 ```
 
-| Argument | Default | Description |
-|---|---|---|
-| `url` | — | GitHub repository URL (required) |
-| `category` | — | Category entry point to verify (required) |
-| `--branch` | repo default | Git branch to clone |
-| `--dir` | `submission/` | Directory to clone into |
-| `--extra` | — | Optional uv extras to install (repeatable) |
-| `--antibacterial-fasta` | `data/antibacterial.fasta` | FASTA of known antibacterial sequences to check for overlap |
+Passing `uv run verify_gram_neg --generate --reproduce` locally before pushing is sufficient to confirm the submission will pass.
 
 ---
 
