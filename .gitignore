@@ -31,7 +31,7 @@ results/generated/lstm/lstm_unfiltered.csv
 data/databases/ampsphere/processed/
 selected
 results/selection
-generated_gram_neg
+generate_gram_neg
 
 *.jld2
 *.h5
