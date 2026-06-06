@@ -30,7 +30,7 @@ results/generated/gpt/gpt_unfiltered.csv
 results/generated/lstm/lstm_unfiltered.csv
 data/databases/ampsphere/processed/
 /selected
-/selection
+results/selection
 
 *.jld2
 *.h5
