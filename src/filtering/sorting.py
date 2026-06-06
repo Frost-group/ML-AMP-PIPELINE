@@ -84,6 +84,9 @@ def filtered(df, model, sequences, lower_bound, upper_bound, outpath_df, outpath
     for col in wanted:
         mask &= (df[col] >= lower_bound[col]) & (df[col] <= upper_bound[col])
 
+    # Hard length bounds required by AMP Challenge 2027
+    mask &= (df["Length"] >= 8) & (df["Length"] <= 50)
+
     df_filtered = df[mask].copy()
 
     if antibacterial_seqs:

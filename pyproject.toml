@@ -14,10 +14,12 @@ dependencies = [
     "transformers",
     "propy3",
     "modlamp",
+    "python-Levenshtein",
 ]
 
 [project.scripts]
 generate_gram_neg = "amp_challenge_2027.generate_gram_neg:main"
+verify_gram_neg   = "amp_challenge_2027.verify_submission:main"
 
 [build-system]
 requires = ["hatchling"]

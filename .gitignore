@@ -29,6 +29,8 @@ results/generated/finetuned/finetuned_unfiltered.csv
 results/generated/gpt/gpt_unfiltered.csv
 results/generated/lstm/lstm_unfiltered.csv
 data/databases/ampsphere/processed/
+/selected
+/selection
 
 *.jld2
 *.h5

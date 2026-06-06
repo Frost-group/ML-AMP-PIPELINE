@@ -1,17 +1,25 @@
 import argparse
+import csv
 import os
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+_STANDARD_AA = set("ACDEFGHIKLMNPQRSTVWY")
+
+
+def _is_valid(seq: str, min_len: int = 8, max_len: int = 50) -> bool:
+    return min_len <= len(seq) <= max_len and all(c in _STANDARD_AA for c in seq)
+
 _GPT_CKPT      = "models/generation/gpt/gpt_ckpt.jld2"
 _LSTM_CKPT     = "models/generation/lstm/lstm_ckpt.jld2"
 _FINETUNE_CKPT = "models/generation/finetuned/finetuned_model_lowlr3.jld2"
 
-_LIBRARY_SRC = ROOT / "selected" / "VINCI_library_50k.fasta"
-_TOP_SRC     = ROOT / "selected" / "VINCI_library_top100.fasta"
-_OUT_DIR     = ROOT / "gram_neg"
+_LIBRARY_SRC  = ROOT / "selected" / "VINCI_library_50k.fasta"
+_TOP_SRC      = ROOT / "selected" / "VINCI_library_top100.fasta"
+_TOP150K_SRC  = ROOT / "results"  / "selection" / "top150k.csv"
+_OUT_DIR      = ROOT / "generate_gram_neg"
 
 
 def _parse_fasta(path: Path) -> list[tuple[str, str]]:
@@ -78,15 +86,52 @@ def main() -> None:
         check=True,
     )
 
-    # Write gram_neg/library.fasta (truncated to --n-sequences)
-    lib_records = _parse_fasta(_LIBRARY_SRC)
-    _write_fasta(lib_records[: args.n_sequences], _OUT_DIR / "library.fasta")
-    print(f"gram_neg/library.fasta  — {min(len(lib_records), args.n_sequences)} sequences")
+    # Write generate_gram_neg/top.fasta — top-k from synthesizability+activity selection.
+    top_records = [r for r in _parse_fasta(_TOP_SRC) if _is_valid(r[1])][: args.top_k]
+    if len(top_records) < args.top_k:
+        raise RuntimeError(
+            f"Insufficient top-k candidates: needed {args.top_k}, "
+            f"got {len(top_records)} from {_TOP_SRC}."
+        )
+    _write_fasta(top_records, _OUT_DIR / "top.fasta")
+    print(f"generate_gram_neg/top.fasta      — {len(top_records)} sequences")
 
-    # Write gram_neg/top.fasta (truncated to --top-k)
-    top_records = _parse_fasta(_TOP_SRC)
-    _write_fasta(top_records[: args.top_k], _OUT_DIR / "top.fasta")
-    print(f"gram_neg/top.fasta      — {min(len(top_records), args.top_k)} sequences")
+    # Write generate_gram_neg/library.fasta — pin top-k first, fill from 50k pool,
+    # fall back to top150k.csv for any remaining slots.
+    lib_seen: set[str] = set()
+    library_records: list[tuple[str, str]] = []
+
+    for h, s in top_records:
+        if s not in lib_seen:
+            library_records.append((h, s))
+            lib_seen.add(s)
+
+    for h, s in _parse_fasta(_LIBRARY_SRC):
+        if len(library_records) >= args.n_sequences:
+            break
+        if _is_valid(s) and s not in lib_seen:
+            library_records.append((h, s))
+            lib_seen.add(s)
+
+    if len(library_records) < args.n_sequences and _TOP150K_SRC.exists():
+        with open(_TOP150K_SRC, newline="") as fh:
+            reader = csv.DictReader(fh)
+            for i, row in enumerate(reader, start=1):
+                if len(library_records) >= args.n_sequences:
+                    break
+                s = row.get("Sequence", "").strip().upper()
+                if _is_valid(s) and s not in lib_seen:
+                    library_records.append((f"top150k_{i}", s))
+                    lib_seen.add(s)
+
+    if len(library_records) < args.n_sequences:
+        raise RuntimeError(
+            f"Insufficient library sequences: needed {args.n_sequences}, "
+            f"got {len(library_records)}. "
+            "Re-run generation with a larger pool or check pipeline outputs."
+        )
+    _write_fasta(library_records, _OUT_DIR / "library.fasta")
+    print(f"generate_gram_neg/library.fasta  — {len(library_records)} sequences")
 
 
 if __name__ == "__main__":

@@ -30,10 +30,12 @@ Or import and call directly:
 
 Outputs (all written automatically)
 -------------------------------------
-    results/selection/synthesizability_ranked.csv   — all peptides ranked by synthesizability
+    results/selection/synthesizability_ranked.csv   — all 50k peptides ranked by synthesizability
     results/selection/synthesizability_summary.txt  — human-readable report
-    selected/synthesis.csv                          — final selection ranked by mean activity,
-                                                      synthesis-failing candidates removed
+    selected/top50k_synthesis.csv                   — PASS+WARN peptides sorted by MIC ascending
+                                                      (synthesis_flag column included)
+    selected/top100_synthesis.csv                   — top 100 PASS-only peptides by lowest MIC
+                                                      (derived from top50k_synthesis.csv)
 
 The WARN vs PASS distinction
 -----------------------------
@@ -87,8 +89,9 @@ OUTPUT_SELECTION  = Path("selected/top100_synthesis.csv")
 TOP50K_OUTPUT_CSV  = OUTPUT_DIR / "top50k_synthesizability_ranked.csv"
 TOP50K_OUTPUT_TXT  = OUTPUT_DIR / "top50k_synthesizability_ranked.txt"
 TOP50K_SELECTION   = Path("selected/top50k_synthesis.csv")
-FASTA_50K          = Path("selected/VINCI_library_50k.fasta")
-FASTA_TOP100       = Path("selected/VINCI_library_top100.fasta")
+FASTA_50K              = Path("selected/VINCI_library_50k.fasta")
+FASTA_TOP100           = Path("selected/VINCI_library_top100.fasta")
+MARKDOWN_REPORT_TOP100 = Path("selected/synthesizability_report_top100.md")
 
 # Map Group / file_source values to LP_ model initials
 MODEL_INITIALS = {
@@ -154,12 +157,12 @@ OUTPUT_COLUMNS = [
     "modlamp_hydrophob_moment",
     "motif_flags",
     "threshold_breaches",
+    "synthesis_flag",
 ]
 
 # Columns computed internally (scoring) but excluded from saved CSVs
 _OUTPUT_DROP = [
     "synthesizability_score",
-    "synthesis_flag",
     "score_instability",
     "score_length",
     "score_charge",
@@ -601,16 +604,9 @@ def run_pipeline(input_files=INPUT_FILES, strict=False, seq_label_map=None):
     df, _ = _assign_peptide_ids(df, existing_map=dict(seq_label_map) if seq_label_map else None)
     df = _order_columns(df)
 
-    # ── 6. Save ranked table + report ─────────────────────────────────
+    # ── 6. Save report ────────────────────────────────────────────────
     print("[6/6]  Saving outputs...")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    df.drop(columns=[c for c in _OUTPUT_DROP if c in df.columns]).to_csv(
-        OUTPUT_CSV, index=False, float_format="%.6f"
-    )
-    print(f"       Ranked table       ->  {OUTPUT_CSV}")
-
-    _write_report(df, strict=strict)
-    print(f"       Summary report     ->  {OUTPUT_REPORT}")
 
     df_selected = _build_selection(df, strict=strict)
 
@@ -644,14 +640,6 @@ def _build_selection(df_ranked, strict):
     flag_counts  = df_ranked["synthesis_flag"].value_counts()
     excluded_str = ", ".join(["FAIL"] + (["WARN"] if strict else []))
 
-    print(f"\n  ── Selection filter ({mode_desc}) ──────────────────────────────")
-    print(f"     Total peptides          : {n_total}")
-    print(f"     PASS                    : {flag_counts.get('PASS', 0)}")
-    print(f"     WARN                    : {flag_counts.get('WARN', 0)}")
-    print(f"     FAIL                    : {flag_counts.get('FAIL', 0)}")
-    print(f"     Removed by filter       : {n_removed}  ({excluded_str} excluded)")
-    print(f"     Retained for selection  : {n_kept}")
-
     selected = (
         selected.sort_values(COL_MEAN, ascending=True)
         .head(100)
@@ -660,33 +648,12 @@ def _build_selection(df_ranked, strict):
     # rank carries the synthesizability rank from df_ranked — do not overwrite
     selected = _order_columns(selected)
 
-    OUTPUT_SELECTION.parent.mkdir(parents=True, exist_ok=True)
-    selected.drop(columns=[c for c in _OUTPUT_DROP if c in selected.columns]).to_csv(
-        OUTPUT_SELECTION, index=False, float_format="%.6f"
-    )
-    _write_fasta(selected, FASTA_TOP100)
-    print(f"\n       Final selection       ->  {OUTPUT_SELECTION}")
-    print(f"       FASTA library         ->  {FASTA_TOP100}")
-    print(f"       ({n_kept} peptides, ranked by {COL_MEAN} ascending)\n")
-
-    group_col = COL_GROUP if COL_GROUP in selected.columns else "file_source"
-    print(f"  ── Per-model breakdown of selection ────────────────────────────")
-    for model, grp in selected.groupby(group_col):
-        fc = grp["synthesis_flag"].value_counts()
-        print(
-            f"     {str(model):<14}  n={len(grp):<4}  "
-            f"best_activity={grp[COL_MEAN].min():.4f}  "
-            f"mean_activity={grp[COL_MEAN].mean():.4f}  "
-            f"mean_synth={grp['synthesizability_score'].mean():.1f}  "
-            f"PASS={fc.get('PASS',0)}  WARN={fc.get('WARN',0)}"
-        )
-
     return selected
 
 
 # ── Report writer ─────────────────────────────────────────────────────────────
 
-def _write_report(df, strict=False):
+def _write_report(df, strict=False, df_selected=None):
     mode_desc = "STRICT (PASS only)" if strict else "LENIENT (PASS + WARN)"
     lines = []
     sep = "=" * 68
@@ -704,18 +671,15 @@ def _write_report(df, strict=False):
         f"{fc.get('PASS', 0) if strict else fc.get('PASS', 0) + fc.get('WARN', 0)}",
     ]
 
-    group_col = COL_GROUP if COL_GROUP in df.columns else "file_source"
-    lines.append("\n-- Per-model breakdown " + "-" * 46)
-    for model, grp in df.groupby(group_col):
-        fc_ = grp["synthesis_flag"].value_counts()
+    group_col  = COL_GROUP if COL_GROUP in df.columns else "file_source"
+    breakdown_df = df_selected if df_selected is not None else df
+    lines.append("\n-- Per-model breakdown (selected) " + "-" * 36)
+    for model, grp in breakdown_df.groupby(group_col):
         lines.append(
             f"  {str(model):<14}  n={len(grp):<4}"
-            f"  mean_synth={grp['synthesizability_score'].mean():.1f}"
+            f"  best_activity={grp[COL_MEAN].min():.4f}"
             f"  mean_activity={grp[COL_MEAN].mean():.4f}"
-            f"  mean_std={grp[COL_STD].mean():.4f}"
-            f"  PASS={fc_.get('PASS',0)}"
-            f"  WARN={fc_.get('WARN',0)}"
-            f"  FAIL={fc_.get('FAIL',0)}"
+            f"  mean_synth={grp['synthesizability_score'].mean():.1f}"
         )
 
     lines.append("\n-- Scoring dimensions (weights) " + "-" * 37)
@@ -825,6 +789,21 @@ def run_top50k_pipeline(path=TOP150K_INPUT, strict=False):
     df[COL_SEQUENCE] = df["_seq_clean"]
     df = df.drop(columns=["_seq_clean"])
     df["length"] = df[COL_SEQUENCE].str.len()
+
+    # Hard challenge length constraints (AMP Challenge 2027: 8 ≤ len ≤ 50)
+    before_len = len(df)
+    df = df[(df["length"] >= 8) & (df["length"] <= 50)].copy()
+    removed_len = before_len - len(df)
+    if removed_len:
+        print(f"  [LENGTH FILTER] Removed {removed_len} sequences outside 8–50 AA range.")
+
+    # Deduplicate on sequence (keep first occurrence, preserving MIC rank order)
+    before_dedup = len(df)
+    df = df.drop_duplicates(subset=[COL_SEQUENCE]).copy()
+    removed_dedup = before_dedup - len(df)
+    if removed_dedup:
+        print(f"  [DEDUP] Removed {removed_dedup} duplicate sequences.")
+
     print(f"  {len(df)} sequences passed validation.\n")
 
     seqs = df[COL_SEQUENCE].tolist()
@@ -888,8 +867,7 @@ def run_top50k_pipeline(path=TOP150K_INPUT, strict=False):
     _write_top100k_report(df_50k, n_input=len(df), strict=strict)
     print(f"       Top-50k report        ->  {TOP50K_OUTPUT_TXT}")
 
-    # PASS+WARN selection: keep rank/peptide_id from synthesizability ranking,
-    # re-order by MIC ascending (most potent first) — mirrors selected/synthesis.csv
+    # top50k_synthesis.csv: PASS+WARN, sorted by MIC ascending
     df_pass = (
         df_50k[df_50k["synthesis_flag"].isin(["PASS", "WARN"])]
         .copy()
@@ -903,7 +881,62 @@ def run_top50k_pipeline(path=TOP150K_INPUT, strict=False):
     )
     _write_fasta(df_pass, FASTA_50K)
     print(f"       PASS+WARN selection    ->  {TOP50K_SELECTION}  ({len(df_pass)} peptides)")
-    print(f"       FASTA library         ->  {FASTA_50K}\n")
+    print(f"       FASTA library (50k)   ->  {FASTA_50K}")
+
+    # top100_synthesis.csv: PASS only from top50k, top 100 by MIC ascending
+    df_top100 = (
+        df_50k[df_50k["synthesis_flag"] == "PASS"]
+        .sort_values(COL_MEAN, ascending=True)
+        .head(100)
+        .reset_index(drop=True)
+    )
+    df_top100 = _order_columns(df_top100)
+    df_top100.drop(columns=[c for c in _OUTPUT_DROP if c in df_top100.columns]).to_csv(
+        OUTPUT_SELECTION, index=False, float_format="%.6f"
+    )
+    _write_fasta(df_top100, FASTA_TOP100)
+    print(f"       PASS top-100 by MIC   ->  {OUTPUT_SELECTION}  ({len(df_top100)} peptides)")
+    print(f"       FASTA library (top100)->  {FASTA_TOP100}")
+
+    # Print final selection summary
+    _gc = COL_GROUP if COL_GROUP in df_top100.columns else "file_source"
+    print(f"\n── Final selection: {OUTPUT_SELECTION} " + "─" * 20)
+    print(f"   {len(df_top100)} PASS peptides  |  sorted by MIC ascending")
+    print(f"   MIC range: {df_top100[COL_MEAN].min():.4f} – {df_top100[COL_MEAN].max():.4f} log₁₀ µg/mL\n")
+    print(f"  ── Per-model breakdown " + "─" * 46)
+    for _model, _grp in df_top100.groupby(_gc):
+        _fc = _grp["synthesis_flag"].value_counts()
+        print(
+            f"     {str(_model):<14}  n={len(_grp):<4}  "
+            f"best_MIC={_grp[COL_MEAN].min():.4f}  "
+            f"mean_MIC={_grp[COL_MEAN].mean():.4f}  "
+            f"mean_synth={_grp['synthesizability_score'].mean():.1f}  "
+            f"PASS={_fc.get('PASS', 0)}"
+        )
+    _pcols = [c for c in ["rank", "peptide_id", COL_SEQUENCE, _gc,
+                           COL_MEAN, COL_STD, "synthesizability_score",
+                           "synthesis_flag", "motif_flags"] if c in df_top100.columns]
+    pd.set_option("display.max_colwidth", 28)
+    pd.set_option("display.width", 180)
+    print(f"\n── Preview: top 12 by MIC ({OUTPUT_SELECTION}) " + "─" * 10)
+    print(df_top100[_pcols].head(12).to_string(index=False))
+    print()
+
+    # synthesizability_ranked.csv: same 100 PASS peptides re-sorted by synthesizability score
+    df_synth_ranked = (
+        df_top100
+        .drop(columns=["rank"])
+        .sort_values("synthesizability_score", ascending=False)
+        .reset_index(drop=True)
+    )
+    df_synth_ranked.insert(0, "rank", df_synth_ranked.index + 1)
+    df_synth_ranked = _order_columns(df_synth_ranked)
+    _write_report(df_synth_ranked, strict=True, df_selected=df_synth_ranked)
+    df_synth_ranked.drop(columns=[c for c in _OUTPUT_DROP if c in df_synth_ranked.columns]).to_csv(
+        OUTPUT_CSV, index=False, float_format="%.6f"
+    )
+    print(f"       Synthesizability ranked (PASS top-100)   ->  {OUTPUT_CSV}")
+    print(f"       Synthesizability summary                 ->  {OUTPUT_REPORT}\n")
 
     return df_50k, seq_label_map
 
@@ -1011,19 +1044,7 @@ if __name__ == "__main__":
               f"LP_ labels in synthesizability_ranked.csv will be assigned independently.\n")
 
     try:
-        df_ranked, df_selected = run_pipeline(strict=True, seq_label_map=seq_label_map)
+        run_pipeline(strict=True, seq_label_map=seq_label_map)
     except (FileNotFoundError, ValueError) as e:
         print(f"\n[ERROR] {e}")
         sys.exit(1)
-
-    print("── Preview: top 12 by activity (selected/synthesis.csv) ────────────")
-    preview = [
-        "rank", COL_SEQUENCE, COL_GROUP,
-        COL_MEAN, COL_STD,
-        "synthesizability_score", "synthesis_flag",
-        "motif_flags",
-    ]
-    preview = [c for c in preview if c in df_selected.columns]
-    pd.set_option("display.max_colwidth", 28)
-    pd.set_option("display.width", 160)
-    print(df_selected[preview].head(12).to_string(index=False))

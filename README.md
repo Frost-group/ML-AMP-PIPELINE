@@ -76,11 +76,47 @@ Example with explicit defaults:
 uv run generate_gram_neg --n-sequences 50000 --top-k 100 --seed 42 --length 50
 ```
 
-### Validate submission
+### Verify locally
+
+Before pushing, verify the outputs on your machine with the built-in local verifier:
+
+```bash
+# Verify existing gram_neg/ outputs
+uv run verify_gram_neg
+
+# Generate fresh outputs then verify
+uv run verify_gram_neg --generate
+
+# Also confirm the output is byte-identical across two runs
+uv run verify_gram_neg --generate --reproduce
+
+# Additionally check overlap with a reference antibacterial FASTA
+uv run verify_gram_neg --antibacterial-fasta data/antibacterial.fasta
+```
+
+| Flag | Description |
+|---|---|
+| `--generate` | Run `generate_gram_neg` before checking (regenerates `gram_neg/`) |
+| `--reproduce` | Generate a second time and confirm outputs are byte-identical |
+| `--antibacterial-fasta PATH` | Check library for overlap and top-list for Levenshtein similarity against a reference FASTA |
+| `--similarity-threshold T` | Similarity threshold for the top-list check (default: `0.8`) |
+
+### Validate submission (official)
+
+The official challenge verifier clones the repository, installs dependencies, generates the full library and ranked top-100, verifies both files, then generates them again to confirm reproducibility:
 
 ```bash
 uv run python scripts/verify_submission.py <github-url> gram_neg
 ```
+
+| Argument | Default | Description |
+|---|---|---|
+| `url` | — | GitHub repository URL (required) |
+| `category` | — | Category entry point to verify (required) |
+| `--branch` | repo default | Git branch to clone |
+| `--dir` | `submission/` | Directory to clone into |
+| `--extra` | — | Optional uv extras to install (repeatable) |
+| `--antibacterial-fasta` | `data/antibacterial.fasta` | FASTA of known antibacterial sequences to check for overlap |
 
 ---
 
@@ -372,7 +408,9 @@ bash workflow/run_pipeline.sh --skip_generate --skip_filter --skip_embed --skip_
 
 ## Step 7 — Synthesizability ranking (`amp_synthesizability.py`)
 
-`src/selection/amp_synthesizability.py` scores every candidate for solid-phase peptide synthesis (SPPS) feasibility. It runs two independent pipelines and produces six output files.
+`src/selection/amp_synthesizability.py` scores every candidate for solid-phase peptide synthesis (SPPS) feasibility. It runs two scoring passes and produces eight output files.
+
+The **top-50k pass** (`run_top50k_pipeline`) is the primary one: it loads `top150k.csv`, scores all peptides, and produces every synthesis shortlist file. A secondary per-model pass runs on the three per-model top-100 CSVs for internal cross-reference only; it does not write shortlist files.
 
 ### Synthesizability scoring
 
@@ -387,7 +425,7 @@ Each peptide receives a composite synthesizability score (0–100) computed from
 | Motif penalties | 17% | Known SPPS failure patterns (multi-Cys, di-Pro, hydrophobic runs ≥5, etc.) |
 | Amphipathicity | 16% | Hydrophobic moment (Eisenberg) |
 
-Each peptide is then classified as **PASS**, **WARN**, or **FAIL**:
+Each peptide is then classified as **PASS**, **WARN**, or **FAIL** and the flag is included as a `synthesis_flag` column in every output CSV:
 
 | Flag | Meaning |
 |---|---|
@@ -405,37 +443,35 @@ Every peptide is assigned a stable identifier of the form `LP_{model}{N}`, where
 | LSTM | `L` | `LP_L042` |
 | Fine-tuned | `FT` | `LP_FT007` |
 
-The number `N` reflects the peptide's **synthesizability rank within its model** in the pool where it was first labelled (the large 50k pool runs first; the small top-100 pool reuses the same labels for any overlapping sequences). The same `peptide_id` appears consistently across all output files — a peptide that appears in both `synthesis.csv` and `top50k_synthesis.csv` carries the same identifier in both.
+The number `N` reflects the peptide's **synthesizability rank within its model** in the top-50k pool. The same `peptide_id` appears consistently across all output files — a peptide that appears in both `top100_synthesis.csv` and `top50k_synthesis.csv` carries the same identifier in both.
 
 ### Output files
 
-The script produces six files split across two directories.
+The script produces eight files split across two directories.
 
 #### `results/selection/` — complete ranked tables (diagnostic)
 
-These files score and rank **all** peptides including FAIL, sorted by **synthesizability score descending** (rank 1 = best synthesis candidate). Use these to audit the full scoring results or inspect why a peptide was flagged.
-
 | File | Input pool | Contents |
 |---|---|---|
-| `synthesizability_ranked.csv` | ~300 peptides (top 100 per model) | All peptides ranked by synthesizability; includes PASS, WARN, and FAIL |
-| `synthesizability_summary.txt` | — | Human-readable report: per-model breakdown, top-25 table, motif flag frequency |
+| `synthesizability_ranked.csv` | 100 PASS peptides (from top-50k pool) | Same peptides as `top100_synthesis.csv`, re-sorted by synthesizability score descending (rank 1 = most synthesizable); all PASS |
+| `synthesizability_summary.txt` | — | Human-readable report derived from `synthesizability_ranked.csv`: per-model breakdown, top-25 by synth score, motif flag frequency |
 | `top50k_synthesizability_ranked.csv` | top150k pool | Top 50 000 PASS+WARN peptides ranked by synthesizability; FAIL already removed |
 | `top50k_synthesizability_ranked.txt` | — | Corresponding report for the large-pool pipeline |
 
 #### `selected/` — synthesis shortlists (actionable)
 
-These files contain only the peptides recommended for ordering, **sorted by predicted MIC ascending** (most potent = row 1). The filter stringency differs by pool:
+These files contain only the peptides recommended for ordering, **sorted by predicted MIC ascending** (most potent = row 1). Both shortlists are derived from the top-50k pipeline:
 
-- **`synthesis.csv` (top-100 pool) — PASS only.** Only peptides with no synthesis threshold breached. High-confidence candidates for direct ordering.
-- **`top50k_synthesis.csv` (large pool) — PASS + WARN.** Includes peptides with one minor breach alongside fully clean sequences. Broader screening library; request LC-MS QC on delivery for any WARN entry.
+- **`top100_synthesis.csv` — PASS only.** The 100 lowest-MIC PASS peptides from the top-50k pool. High-confidence candidates for direct ordering.
+- **`top50k_synthesis.csv` — PASS + WARN.** All PASS and WARN peptides from the top-50k pool. Broader screening library; request LC-MS QC on delivery for any WARN entry.
 
-The `rank` column is **not** the row position — it is the synthesizability rank carried over from the corresponding `results/selection/` table, so you can cross-reference a peptide's synthesis quality against its activity priority.
+The `rank` column is the **synthesizability rank within the 50k pool** — it is not the row position. Use it to cross-reference a peptide's synthesis quality against its MIC-ranked position.
 
-| File | Input pool | Filter | `rank` column meaning | Row order |
+| File | Source | Filter | `rank` column meaning | Row order |
 |---|---|---|---|---|
-| `synthesis.csv` | ~300 peptides (top 100 per model) | PASS only | Synthesizability rank among all ~300 scored peptides | MIC ascending (most potent first) |
-| `top50k_synthesis.csv` | top150k pool | PASS + WARN | Synthesizability rank among the top-50k PASS+WARN peptides | MIC ascending (most potent first) |
-| `VINCI_library_top100.fasta` | `synthesis.csv` | PASS only | — | Same as `synthesis.csv` |
+| `top100_synthesis.csv` | top-50k pool (42,155 PASS) | PASS only | Synthesizability rank within the 50k pool | MIC ascending (most potent first) |
+| `top50k_synthesis.csv` | top-50k pool | PASS + WARN | Synthesizability rank within the 50k pool | MIC ascending (most potent first) |
+| `VINCI_library_top100.fasta` | `top100_synthesis.csv` | PASS only | — | Same as `top100_synthesis.csv` |
 | `VINCI_library_50k.fasta` | `top50k_synthesis.csv` | PASS + WARN | — | Same as `top50k_synthesis.csv` |
 
 FASTA headers use the `peptide_id` (e.g. `>LP_G001`), so every sequence can be traced back to its row in the ranked tables.
@@ -446,7 +482,7 @@ FASTA headers use the `peptide_id` (e.g. `>LP_G001`), so every sequence can be t
 python src/selection/amp_synthesizability.py
 ```
 
-Filter stringency is fixed per output: `synthesis.csv` (top-100 pool) always uses **PASS only**; `top50k_synthesis.csv` (large pool) always uses **PASS + WARN**.
+Filter stringency is fixed per output: `top100_synthesis.csv` always uses **PASS only**; `top50k_synthesis.csv` always uses **PASS + WARN**.
 
 ---
 

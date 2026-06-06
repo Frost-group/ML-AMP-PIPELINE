@@ -3,7 +3,11 @@
     "allow": [
       "WebFetch(domain:github.com)",
       "Bash(uv sync *)",
-      "Bash(uv run *)"
+      "Bash(uv run *)",
+      "Bash(mkdir -p /Users/lucreziapolloni/MLCode/ML-AMP-PIPELINE/scripts && ls /Users/lucreziapolloni/MLCode/ML-AMP-PIPELINE/data/antibacterial.fasta)"
+    ],
+    "additionalDirectories": [
+      "/Users/lucreziapolloni/MLCode/ML-AMP-PIPELINE"
     ]
   }
 }
