@@ -58,8 +58,8 @@ This runs the full pipeline and writes:
 
 | Output | Contents |
 |---|---|
-| `gram_neg/library.fasta` | 50,000 unique AMP candidates |
-| `gram_neg/top.fasta` | Top-100 ranked sequences |
+| `generate_gram_neg/library.fasta` | 50,000 unique AMP candidates |
+| `generate_gram_neg/top.fasta` | Top-100 ranked sequences |
 
 ### Options
 
