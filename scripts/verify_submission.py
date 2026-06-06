@@ -3,25 +3,22 @@ verify_submission.py
 ====================
 Local verifier for the AMP Challenge 2027 gram-negative submission.
 
-Runs the same checks as the official challenge verifier (scripts/verify_submission.py)
-without cloning the repository — useful for validating outputs before pushing.
+Runs the same checks as the official challenge verifier without cloning
+the repository — useful for validating outputs before pushing.
 
 Usage
 -----
     # Verify existing outputs in gram_neg/
-    python src/amp_challenge_2027/verify_submission.py
+    python scripts/verify_submission.py
 
     # Generate fresh outputs then verify
-    python src/amp_challenge_2027/verify_submission.py --generate
+    python scripts/verify_submission.py --generate
 
     # Also test reproducibility (generate twice, compare outputs byte-for-byte)
-    python src/amp_challenge_2027/verify_submission.py --generate --reproduce
+    python scripts/verify_submission.py --generate --reproduce
 
     # Check overlap with a reference antibacterial FASTA
-    python src/amp_challenge_2027/verify_submission.py --antibacterial-fasta data/antibacterial.fasta
-
-Or as a registered entry point:
-    uv run verify_gram_neg [--generate] [--reproduce] [--antibacterial-fasta PATH]
+    python scripts/verify_submission.py --antibacterial-fasta data/antibacterial.fasta
 """
 
 import argparse
@@ -35,7 +32,7 @@ try:
 except ImportError:
     _LEVENSHTEIN_AVAILABLE = False
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 STANDARD_AMINO_ACIDS = set("ACDEFGHIKLMNPQRSTVWY")
 MIN_LENGTH   = 8
