@@ -1,0 +1,99 @@
+====================================================================
+  Top-50k AMP Synthesizability Report  [LENIENT (PASS + WARN)]
+====================================================================
+
+Input peptides (top100k.csv)  : 127397
+Selected top-100k              : 50000
+  PASS  (safe to order) : 42062
+  WARN  (proceed care)  : 7938
+  FAIL  (excluded)      : 0
+
+-- Per-model breakdown ----------------------------------------------
+  Finetuned       n=18563   mean_synth=93.6  mean_activity=1.2802  mean_std=0.1278  PASS=15890  WARN=2673  FAIL=0
+  GPT             n=23356   mean_synth=93.6  mean_activity=1.2242  mean_std=0.1256  PASS=19846  WARN=3510  FAIL=0
+  LSTM            n=8081    mean_synth=93.4  mean_activity=1.3236  mean_std=0.1254  PASS=6326  WARN=1755  FAIL=0
+
+-- Scoring dimensions (weights) -------------------------------------
+  instability         17%
+  length              16%
+  charge              17%
+  hydrophobicity      17%
+  motif_penalty       17%
+  amphipathicity      16%
+
+-- Top 25 most synthesizable (PASS, WARN) --------------------
+  Rank  Peptide ID   Sequence                     Model        Synth Flag   MIC_mean  MIC_std
+  --------------------------------------------------------------------------------------
+  #1    LP_G001      KKGLKAKQAKGVYKA              GPT          100.0 PASS    1.2685   0.1272
+  #2    LP_FT001     AQKYVRDHFG                   Finetuned    100.0 PASS    1.5008   0.1445
+  #3    LP_G002      LGQQNFLKLKKK                 GPT          100.0 PASS    1.3390   0.1051
+  #4    LP_L001      PGPDNGTRSINRVH               LSTM         100.0 PASS    1.3361   0.1107
+  #5    LP_G003      RAGKKKVAKVPT                 GPT          100.0 PASS    1.1786   0.1183
+  #6    LP_G004      GKYQIKNQ                     GPT          100.0 PASS    1.4883   0.0970
+  #7    LP_FT002     VRQIKGSK                     Finetuned    100.0 PASS    1.3992   0.0898
+  #8    LP_FT003     GRVHSDAWVKVR                 Finetuned    100.0 PASS    1.3241   0.1345
+  #9    LP_L002      HKLYKIDRCQLYRLD              LSTM         100.0 PASS    1.4876   0.0679
+  #10   LP_G005      KVKKKEVKVKEVV                GPT          100.0 PASS    1.0315   0.1593
+  #11   LP_G006      PHLSAQTVKTQARVK              GPT          100.0 PASS    1.4846   0.0460
+  #12   LP_G007      YCRIYRAMR                    GPT          100.0 PASS    1.5359   0.1383
+  #13   LP_FT004     RLINIRYGRIGAHR               Finetuned    100.0 PASS    1.3493   0.0839
+  #14   LP_L003      RTNYGIVIWQGDKCRQHRK          LSTM         100.0 PASS    1.4194   0.1165
+  #15   LP_FT005     GRLTGKFNNRAKVKYRIG           Finetuned    100.0 PASS    1.1762   0.1238
+  #16   LP_G008      KAKASKAKAGASAKLKGNRY         GPT          100.0 PASS    0.9986   0.2250
+  #17   LP_G009      KTFTAQPLKIKK                 GPT          100.0 PASS    1.2184   0.0395
+  #18   LP_G010      AKAKWRKFKIWR                 GPT          100.0 PASS    1.0789   0.0643
+  #19   LP_G011      KGKTKTATFVSKSKK              GPT          100.0 PASS    1.1684   0.1399
+  #20   LP_FT006     WGPKKMRVWGPKKYK              Finetuned    100.0 PASS    0.7935   0.1311
+  #21   LP_L004      KVGTVRYK                     LSTM         100.0 PASS    0.9635   0.2944
+  #22   LP_FT007     VAKLVRKFIRKFSRKGNK           Finetuned    100.0 PASS    0.8334   0.0512
+  #23   LP_L005      TKYNTVANFNYR                 LSTM         100.0 PASS    1.3973   0.1857
+  #24   LP_G012      WKFRIIRKIQADASK              GPT          100.0 PASS    1.4594   0.0963
+  #25   LP_L006      KIKGCYSKH                    LSTM         100.0 PASS    1.4554   0.0694
+
+-- Bottom 10 highest synthesis risk ---------------------------------
+  #49991 LP_G23354    IMIEKVIKKVKGLAALGFKGKLD      GPT         score=88.6  breaches=none
+  #49992 LP_G23355    FTLKGVVAVKAHVGVVKVKAK        GPT         score=88.6  breaches=none
+  #49993 LP_L8080     AIVTFMNPRP                   LSTM        score=88.6  breaches=none
+  #49994 LP_FT18559   RPRVTRYGGIPFRLKCGWYGWV       Finetuned   score=88.6  breaches=none
+  #49995 LP_FT18560   LGKIGLLLAPSKIREFGNLSFYVFKS   Finetuned   score=88.6  breaches=none
+  #49996 LP_FT18561   VKAKKCVKILIR                 Finetuned   score=88.6  breaches=none
+  #49997 LP_L8081     RAITAVFFKPF                  LSTM        score=88.6  breaches=none
+  #49998 LP_G23356    VKAGTGKAFLRKLN               GPT         score=88.6  breaches=none
+  #49999 LP_FT18562   NGKLKDLFGIVGKIIDGIVGKLGGLKW  Finetuned   score=88.6  breaches=none
+  #50000 LP_FT18563   IVASALSFSATRLGR              Finetuned   score=88.6  breaches=none
+
+-- Most common motif flags ------------------------------------------
+  multi-Cys (2)                             1254 peptide(s)
+  multi-Met (2)                             1043 peptide(s)
+  N-term-Q (pyroglutamate risk)             822 peptide(s)
+  di-Pro                                    659 peptide(s)
+  multi-Cys (3)                             619 peptide(s)
+  N-term-E (pyroglutamate risk)             397 peptide(s)
+  multi-Cys (4)                             301 peptide(s)
+  multi-Met (3)                             207 peptide(s)
+  Asp-Pro                                   196 peptide(s)
+  hydrophob-run (5)                         194 peptide(s)
+  multi-Cys (5)                             178 peptide(s)
+  multi-Cys (6)                             84 peptide(s)
+  multi-Cys (7)                             64 peptide(s)
+  multi-Met (4)                             46 peptide(s)
+  multi-Cys (8)                             26 peptide(s)
+  multi-Cys (9)                             21 peptide(s)
+  multi-Met (5)                             14 peptide(s)
+  hydrophob-run (6)                         10 peptide(s)
+  multi-Met (6)                             7 peptide(s)
+  multi-Cys (10)                            4 peptide(s)
+  multi-Met (8)                             2 peptide(s)
+  hydrophob-run (8)                         2 peptide(s)
+  multi-Cys (11)                            2 peptide(s)
+
+-- Threshold settings ----------------------------------------------
+  instability_index_max             40
+  hydrophobicity_max                0.5
+  length_min                        5
+  length_max                        30
+  charge_min                        1.0
+  hydrophob_run_max                 4
+  cys_max                           1
+
+====================================================================

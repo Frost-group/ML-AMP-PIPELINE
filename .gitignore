@@ -8,6 +8,7 @@ __pycache__/
 # Conda / virtual environments
 myenv/
 venv/
+.venv/
 .env
 .conda/
 
@@ -29,11 +30,7 @@ results/generated/finetuned/finetuned_unfiltered.csv
 results/generated/gpt/gpt_unfiltered.csv
 results/generated/lstm/lstm_unfiltered.csv
 data/databases/ampsphere/processed/
-selected
-results/selection
-generate_gram_neg
 
-*.jld2
 *.h5
 *.hdf5
 *.pkl
@@ -51,7 +48,8 @@ results/features/
 results/mic_predictions/
 results/generated/
 results/filtering/
-results/selection/
+
+selected/old
 
 # But keep folder structure
 !models/**/.gitkeep

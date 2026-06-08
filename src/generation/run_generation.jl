@@ -129,7 +129,7 @@ function main_run()
 
     generate_from_checkpoint(p["finetune_ckpt"];
         out_file    = joinpath(RESULTS_GEN, "finetuned", "finetuned_$tag.csv"),
-        N=N, max_len=mlen, temperature=temp)
+        N=N, max_len=mlen, temperature=temp, seed=seed)
 
     println("\nAll generation complete.")
     println("Results in: $RESULTS_GEN")

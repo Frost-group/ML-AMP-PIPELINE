@@ -714,9 +714,10 @@ function generate_from_checkpoint(ckpt_path::String;
     out_file::String = DEFAULT_FINETUNED_OUT,
     N::Int = 40000,
     max_len::Int = 30,
-    temperature::Float64 = 1.0
+    temperature::Float64 = 1.0,
+    seed::Int = 1234
 )
-
+    Random.seed!(seed)
     println("Loading checkpoint: $ckpt_path")
     model, alphabet, args = Innisvouls.load_model(ckpt_path)
     println("  n_embed=$(args.n_embed)  n_hidden=$(args.n_hidden)  n_heads=$(args.n_heads)  n_layers=$(args.n_layers)")
@@ -794,6 +795,7 @@ function main_finetune()
             N = pargs["N"],
             max_len = pargs["gen_max_len"],
             temperature = pargs["temperature"],
+            seed = pargs["seed"],
         )
         return
     end

@@ -78,20 +78,20 @@ uv run generate_gram_neg --n-sequences 50000 --top-k 100 --seed 42 --length 50
 
 ### Verify locally
 
-Before pushing, verify the outputs on your machine with the built-in local verifier:
+Before pushing, verify the outputs on your machine with `scripts/verify_submission.py`:
 
 ```bash
 # Verify existing gram_neg/ outputs
-uv run verify_gram_neg
+uv run python scripts/verify_submission.py
 
 # Generate fresh outputs then verify
-uv run verify_gram_neg --generate
+uv run python scripts/verify_submission.py --generate
 
 # Also confirm the output is byte-identical across two runs
-uv run verify_gram_neg --generate --reproduce
+uv run python scripts/verify_submission.py --generate --reproduce
 
 # Additionally check overlap with a reference antibacterial FASTA
-uv run verify_gram_neg --antibacterial-fasta data/antibacterial.fasta
+uv run python scripts/verify_submission.py --antibacterial-fasta data/antibacterial.fasta
 ```
 
 | Flag | Description |
@@ -99,7 +99,7 @@ uv run verify_gram_neg --antibacterial-fasta data/antibacterial.fasta
 | `--generate` | Run `generate_gram_neg` before checking (regenerates `gram_neg/`) |
 | `--reproduce` | Generate a second time and confirm outputs are byte-identical |
 | `--antibacterial-fasta PATH` | Check library for overlap and top-list for Levenshtein similarity against a reference FASTA |
-| `--similarity-threshold T` | Similarity threshold for the top-list check (default: `0.8`) |
+| `--similarity-threshold T` | Levenshtein similarity threshold for the top-list check (default: `0.8`) |
 
 ### Validate submission (official)
 
@@ -109,7 +109,7 @@ The challenge evaluators run their own copy of the official verifier against the
 python verify_submission.py <github-url> generate_gram_neg
 ```
 
-Passing `uv run verify_gram_neg --generate --reproduce` locally before pushing is sufficient to confirm the submission will pass.
+Running `uv run python scripts/verify_submission.py --generate --reproduce` locally before pushing is sufficient to confirm the submission will pass.
 
 ---
 

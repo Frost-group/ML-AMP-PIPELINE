@@ -1,0 +1,79 @@
+====================================================================
+  AMP Synthesizability Report  [STRICT (PASS only)]
+====================================================================
+
+Total peptides ranked  : 100
+  PASS  (safe to order): 100
+  WARN  (proceed care) : 0
+  FAIL  (excluded)     : 0
+
+Filter mode : STRICT (PASS only)
+  -> Peptides in selected/synthesis.csv : 100
+
+-- Per-model breakdown (selected) ------------------------------------
+  Finetuned       n=31    best_activity=0.1700  mean_activity=0.3250  mean_synth=93.1
+  GPT             n=67    best_activity=-0.0034  mean_activity=0.3119  mean_synth=93.6
+  LSTM            n=2     best_activity=0.1843  mean_activity=0.2271  mean_synth=96.4
+
+-- Scoring dimensions (weights) -------------------------------------
+  instability         17%
+  length              16%
+  charge              17%
+  hydrophobicity      17%
+  motif_penalty       17%
+  amphipathicity      16%
+
+-- Top 25 most synthesizable (PASS) --------------------
+  Rank  Sequence                     Model        Synth Flag   MIC_mean  MIC_std
+  --------------------------------------------------------------------------
+  #1    FKGKRFKAKAKVPKFAGVTK         GPT          100.0 PASS    0.3469   0.0329
+  #2    AAKKKVGKATKLKCLKSYN          GPT          100.0 PASS    0.3894   0.1208
+  #3    APRFKKFKFKAKAKFKVTF          GPT          100.0 PASS    0.3907   0.1409
+  #4    ARFKKFNGFKAKFKPAVHIR         GPT           99.8 PASS    0.3226   0.2293
+  #5    AAKIRKKIKIKPWSAKGANIR        GPT           99.4 PASS    0.4036   0.1710
+  #6    GAKKKAKTKAKFKLQGGMKCI        GPT           99.4 PASS    0.2639   0.2050
+  #7    GKWWWKSKNGKVAKGYKW           GPT           99.2 PASS    0.3556   0.0737
+  #8    FVKKKKYKTAGKALLAKYTAK        GPT           99.2 PASS    0.3124   0.1389
+  #9    TVNRKGKWFRIDKVTYKKR          Finetuned     98.8 PASS    0.4075   0.1176
+  #10   AKPKKWKKEAKAAYLTLKAKPH       GPT           98.7 PASS    0.3987   0.1150
+  #11   KWKWKVTINRKRYDFKPLVYSN       Finetuned     98.7 PASS    0.3747   0.2535
+  #12   GAKAPKIKMNAVKCALKRKGYR       GPT           98.7 PASS    0.2645   0.2462
+  #13   VKNSGKNHAAKKHICKVVVKYRG      LSTM          98.1 PASS    0.1843   0.4133
+  #14   NKTGLKFKLKKYGKSPTAPYRYR      GPT           98.1 PASS    0.2030   0.2308
+  #15   YRPVKIKQALRLVKIKPGARKPY      GPT           98.1 PASS    0.3932   0.3204
+  #16   TKKIVIKKVKKGSLKMTAR          Finetuned     98.0 PASS    0.2323   0.1081
+  #17   KKKTLWKAKAKVCVKAPLKA         GPT           97.6 PASS    0.3469   0.1692
+  #18   MAKVPVRFKKVVRKYRCY           GPT           97.5 PASS    0.3767   0.0281
+  #19   WRIKIRKAKIKAKFAKLTSA         GPT           97.3 PASS    0.3836   0.0336
+  #20   FKLKGKKFKATGVKVKIK           GPT           97.2 PASS    0.3897   0.1686
+  #21   KIKVGKNYFRVIRKKIYCVK         GPT           97.2 PASS    0.3412   0.0957
+  #22   DKVRVKVRVKVRVRIRAPTA         Finetuned     96.9 PASS    0.2748   0.1646
+  #23   KAKAKVIKLSKVSAVQKAKAK        GPT           96.2 PASS    0.3962   0.1173
+  #24   SGTKGKKPSNPKRTPRPVLAIKTQK    Finetuned     96.0 PASS    0.4014   0.3851
+  #25   ANQARKYKRVGYQPSVIRIRVKVR     Finetuned     95.6 PASS    0.2960   0.2364
+
+-- Bottom 10 highest synthesis risk ---------------------------------
+  #91   TIMGGFVAALLLVSVAHRHRKP       Finetuned   score=89.2  breaches=none
+  #92   VLKVKVKVGVKVRVGVKGRD         Finetuned   score=89.2  breaches=none
+  #93   KANKLLKTVKLKAKAAQPIKKKAGATT  GPT         score=89.2  breaches=none
+  #94   NLGGKVKVGFKFGVKTMSVGVKCGFG   GPT         score=89.1  breaches=none
+  #95   PIRVYVLPVCRPERVRIYRIR        GPT         score=89.1  breaches=none
+  #96   GLLKFKLKLKLGKARLGLGLTWH      GPT         score=88.9  breaches=none
+  #97   PVPKLKLGSKPKPKGYKLPYAGKHF    Finetuned   score=88.8  breaches=none
+  #98   VCALGILGMLKVGKKWKR           Finetuned   score=88.7  breaches=none
+  #99   KKKKGVISKDVSKGGKVKVPVSSIGTG  GPT         score=88.7  breaches=none
+  #100  PKTYKKGKKKDGKPSACAAQSGRAK    Finetuned   score=88.6  breaches=none
+
+-- Most common motif flags ------------------------------------------
+  No motif flags detected.
+
+-- Threshold settings ----------------------------------------------
+  instability_index_max             40
+  hydrophobicity_max                0.5
+  length_min                        5
+  length_max                        30
+  charge_min                        1.0
+  hydrophob_run_max                 4
+  cys_max                           1
+
+====================================================================
