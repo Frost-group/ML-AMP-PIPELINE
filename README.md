@@ -165,9 +165,11 @@ src/
   selection/        top-candidate ranking and synthesizability scoring
   amp_challenge_2027/
     generate_gram_neg.py  AMP Challenge 2027 entry point (gram-negative category)
-gram_neg/           challenge submission outputs (written by generate_gram_neg)
+generate_gram_neg/  challenge submission outputs (written by generate_gram_neg)
   library.fasta         50,000-sequence AMP library
   top.fasta             top-100 ranked sequences
+scripts/
+  verify_submission.py  local verifier (mirrors the official challenge verifier)
 workflow/
   run_pipeline.sh       full pipeline (steps 2–7)
   run_embeddings.sh     step 4 only
@@ -499,3 +501,6 @@ Filter stringency is fixed per output: `top100_synthesis.csv` always uses **PASS
 
 [4] Müller, A. T.; Gabernet, G.; Hiss, J. A.; Schneider, G. modlAMP: Python for Antimicrobial Peptides. Bioinformatics 2017, 33 (17), 2753–2755. https://doi.org/10.1093/bioinformatics/btx285.
 
+[5] Lin, Zeming, Halil Akin, Roshan Rao, et al. ‘Evolutionary-Scale Prediction of Atomic-Level Protein Structure with a Language Model’. Science 379, no. 6637 (2023): 1123–30. https://doi.org/10.1126/science.ade2574.
+
+[6] Dong-Sheng, C.; Qing-Song, X.; Yi-Zeng, L. Propy: A Tool to Generate Various Modes of Chou’s PseAAC. Bioinformatics 2013, 29 (7), 960–962. https://doi.org/10.1093/bioinformatics/btt072.
