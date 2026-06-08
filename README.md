@@ -1,9 +1,15 @@
-
 # ML-AMP-PIPELINE
 
-Pipeline for generating and evaluating novel antimicrobial peptides (AMPs) using generative language models and a multi-seed MIC predictor.
+A pipeline for generating antimicrobial peptides (AMPs) with character-level
+language models (LSTM and GPT) and transfer learning from the AMPSphere genomic
+dataset (https://doi-org.iclibezp1.cc.ic.ac.uk/10.1016/j.cell.2024.05.013), and
+a committee of minimum inhibitory concentration (MIC) predictors chiefly based
+on MLPs on top of ESM-2 protein model pooled features, QSAR features and
+a bi-drection LSTM.
 
-This repository is a submission to the [AMP Challenge 2027](https://github.com/szczurek-lab/amp-challenge-2027?tab=readme-ov-file#readme) in the **Gram-Negative Activity** category.
+This repository is a submission to the [AMP Challenge
+2027](https://github.com/szczurek-lab/amp-challenge-2027?tab=readme-ov-file#readme)
+in the **Gram-Negative Activity** category.
 
 ---
 
@@ -11,15 +17,19 @@ This repository is a submission to the [AMP Challenge 2027](https://github.com/s
 
 Canonical repository: https://github.com/lucrezia-z-p/ML-AMP-PIPELINE.git
 
-Full repository designed and implemented by **Lucrezia Polloni**, including the majority of the codebase. (June 2026)   
-Supervisor: **Jarvist Moore Frost**
+Full repository designed and implemented by **Lucrezia Polloni**, including the
+majority of the codebase. (June 2026)  
 
-The following files were originally written by Professor Jarvist M. Frost:
+Academic supervisor: **Jarvist Moore Frost**
 
-| File | Notes |
-|------|-------|
-| `gpt_new.jl` | Written by Jarvist Frost (Originally from: https://raw.githubusercontent.com/FluxML/model-zoo/refs/heads/master/text/nanogpt/gpt.jl); partially adapted and fully trained by Lucrezia Polloni |
-| `esm_qsar_features.py` | Written by Jarvist Moore Frost; additional features added by Lucrezia Polloni |
+The generative models were originally written in Julia by Jarvist Moore Frost
+(see https://github.com/Frost-group/Innisvouls.jl/), based on Dan Stahlke's
+Julia Flux implementation of Andrej Karpathy's nanoGPT. 
+
+The MIC predictors are based on prior work by Igor Gonteri and Jarvist Moore
+Frost (see
+https://github.com/Frost-group/Nornour/tree/main/0006-LSTM-peptides/2025-12-ESM-QSAR
+for full development history). 
 
 ### Contacts
 
@@ -27,8 +37,8 @@ Lucrezia Polloni
 LinkedIn: https://www.linkedin.com/in/lucrezia-polloni/ 
 email: zelinda.polloni@gmail.com
 
-Jarvist Moore Frost
-jarvist.frost@imperial.ac.uk
+Associate Professor Jarvist Moore Frost, Department of Chemistry, Imperial College London.
+email: jarvist.frost@imperial.ac.uk
 
 
 ## AMP Challenge 2027 — Quick start
@@ -504,3 +514,4 @@ Filter stringency is fixed per output: `top100_synthesis.csv` always uses **PASS
 [5] Lin, Zeming, Halil Akin, Roshan Rao, et al. ‘Evolutionary-Scale Prediction of Atomic-Level Protein Structure with a Language Model’. Science 379, no. 6637 (2023): 1123–30. https://doi.org/10.1126/science.ade2574.
 
 [6] Dong-Sheng, C.; Qing-Song, X.; Yi-Zeng, L. Propy: A Tool to Generate Various Modes of Chou’s PseAAC. Bioinformatics 2013, 29 (7), 960–962. https://doi.org/10.1093/bioinformatics/btt072.
+
